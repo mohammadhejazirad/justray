@@ -3,17 +3,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/luynrs/justray/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/luynrs/justray?style=for-the-badge&logo=github&logoColor=white&labelColor=1e1e2e&color=cba6f7"></a>
   <img alt="Platforms" src="https://img.shields.io/badge/platform-linux%20%7C%20macOS%20%7C%20windows-cba6f7?style=for-the-badge&logo=linux&logoColor=white&labelColor=1e1e2e">
-  <a href="https://github.com/luynrs/justray/releases"><img alt="Version" src="https://img.shields.io/github/v/release/luynrs/justray?style=for-the-badge&logo=git&logoColor=white&labelColor=1e1e2e&color=cba6f7"></a>
 </p>
 
 <p align="center">
-  A modern VPN client that lives in your terminal
+  A personal build of <a href="https://github.com/luynrs/justray/tree/00ffa0ab18d8cd9bc75cc5c00c7246be169a0add">JustRay</a> with dedicated connection keys and a compact terminal interface
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> / <a href=".github/docs/README.RU.md">Русский</a> / <a href=".github/docs/README.CN.md">简体中文</a>
+  <a href="README.md">English</a> / <a href=".github/docs/README.RU.md">Русский</a> / <a href=".github/docs/README.CN.md">简体中文</a> / <a href=".github/docs/README.FA.md">فارسی</a>
 </p>
 
 <p align="center">
@@ -29,7 +27,31 @@
 - **Rule-based routing:** rules for apps, domains, wildcard patterns and GeoIP/GeoSite
 - **Cross-platform:** runs in modern terminals on Linux, macOS 13+, and Windows 1803+
 
-### Installation
+### Try this checkout
+
+Use Go 1.27.3 or newer. On Linux, run `sh scripts/demo.sh` to build both binaries and open a temporary profile with two example nodes. Press `↓`, `Enter`, `↓`, then `x` to try disconnecting from another row. The demo uses local proxy port 28080 and dummy SOCKS endpoints. It exercises the UI and daemon without providing internet access. Quitting the demo stops its daemon and removes its profile.
+
+### Build Linux and Windows binaries
+
+Run [build.sh](build.sh) with a POSIX shell from the repository root. You can build both targets on Linux. For Windows hosts, use Git Bash with Go installed or run the script in WSL.
+
+| Command | Output |
+| --- | --- |
+| `sh build.sh` | Linux and Windows, both on amd64 |
+| `sh build.sh linux` | `dist/linux-amd64/justray` and `justrayd` |
+| `sh build.sh windows` | `dist/windows-amd64/justray.exe` and `justrayd.exe` |
+| `sh build.sh linux arm64` | Linux for ARM64 |
+| `sh build.sh --archive all all` | Both platforms for amd64 and arm64, including archives and checksums |
+
+Keep both executables in the same directory. To use your regular profile, start `./dist/linux-amd64/justray` on Linux or `.\dist\windows-amd64\justray.exe` in Windows PowerShell. Substitute `arm64` for ARM machines.
+
+The optional `--archive` flag needs `sha256sum`, plus `tar` and `gzip` for Linux packages or `zip` for Windows packages. Each archive under `dist/` includes the client, the daemon and the license. Verify generated archives with `(cd dist && sha256sum -c *.sha256)`. Run `sh build.sh --help` for all options.
+
+See the [agent guide](AGENTS.md) for the code map and test commands.
+
+### Upstream installation
+
+These package managers and installers fetch the original project. Use the build commands above for this customized version.
 
 Using package manager:
 
@@ -91,7 +113,9 @@ nix run github:luynrs/justray
 
 ### Usage
 
-Run `justray`, press `a` to add a subscription or node, then select a node and hit `Enter`. Press `q` to leave the TUI.
+Run `justray`, press `a` to add a subscription or node, then select a node and press `Enter`. Pressing `Enter` on the active node keeps it connected. On a subscription header, it folds or expands the group.
+
+Press **`x`** anywhere in the main list to disconnect, even if a filter hides the active node. While typing a filter, press `Enter` to apply it before using shortcuts. Use `c` to reconnect to the last node or `f` to find the active node. Finding the active node clears a filter only when it hides the node. Press `q` to leave the TUI with the daemon still running.
 
 If you install JustRay via a package manager (except winget) or a script, you can also use the short alias `jray` for `justray`.
 
@@ -123,7 +147,9 @@ If you install JustRay via a package manager (except winget) or a script, you ca
 | **Key**      | **Action**              | **Key**       | **Action**             |
 | ------------ | ----------------------- | ------------- | ----------------------- |
 | `↑/↓`, `k/j`   | Navigate                    | `Shift+↑/↓`   | Reorder subscriptions  |
-| `←/→`, `h/l`   | Fold / expand               | `Enter`       | Toggle / connect       |
+| `←/→`, `h/l`   | Fold / expand               | `Enter`       | Connect / switch nodes |
+| `x`            | Disconnect from any row     | `c`           | Reconnect last node    |
+| `f`            | Find active node            | `Esc`         | Clear filter           |
 | `Home` / `End` | Jump to top / bottom        | `/`           | Filter nodes           |
 | `t` / `T`      | Ping selected / all         | `r` / `R`     | Refresh selected / all |
 | `m`            | Switch mode (PROXY / TUN)   | `?`           | Show help              |
@@ -131,7 +157,7 @@ If you install JustRay via a package manager (except winget) or a script, you ca
 | `o`            | Open settings               | `Tab`         | Switch settings tabs   |
 | `Esc`          | Save settings / cancel edit | `q`, `Ctrl+C` | Exit TUI               |
 
-### Screenshots
+### Upstream screenshots
 
 | Main UI | Add modal |
 |:---:|:---:|
