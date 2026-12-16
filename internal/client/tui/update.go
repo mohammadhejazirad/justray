@@ -75,7 +75,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case completed:
 		if msg.connection {
-			m.connecting = false
+			m.pending = ""
 		}
 		m.setErr(style.ErrorText(msg.err))
 
@@ -158,7 +158,7 @@ func (m *Model) setErr(text string) {
 
 func (m *Model) updateSnapshot(msg pushed) tea.Cmd {
 	if !msg.live {
-		if !m.starting && !m.connecting {
+		if !m.starting && m.pending == "" {
 			m.setErr(style.ErrorText(msg.err))
 		}
 		if !m.live {
@@ -185,6 +185,15 @@ func (m *Model) updateSnapshot(msg pushed) tea.Cmd {
 			}
 		}
 		m.snapshot = msg.snapshot
+		m.last = nil
+		if !current.Connected && m.snapshot.Selected.NodeID != "" {
+			for i, node := range m.snapshot.Nodes {
+				if node.Ref() == m.snapshot.Selected {
+					m.last = &m.snapshot.Nodes[i]
+					break
+				}
+			}
+		}
 		m.groups = tree.Groups(m.snapshot.Subscriptions, m.snapshot.Nodes)
 		m.busy = m.snapshot.Status.Busy ||
 			slices.ContainsFunc(m.snapshot.Subscriptions, func(sub ipc.Subscription) bool { return sub.Refreshing }) ||
@@ -194,12 +203,7 @@ func (m *Model) updateSnapshot(msg pushed) tea.Cmd {
 	m.list = m.data().List(m.groups, m.filter.Value())
 	switch {
 	case initial && m.snapshot.Status.Connected:
-		for i, rowIndex := range m.list.Selectable {
-			if row := m.list.Rows[rowIndex]; row.Kind == tree.Node && row.Node.Ref() == m.snapshot.Status.NodeRef {
-				m.cursor = i
-				break
-			}
-		}
+		m.selectActive()
 	case selectedOK:
 		for i, rowIndex := range m.list.Selectable {
 			row := m.list.Rows[rowIndex]
@@ -221,6 +225,29 @@ func (m *Model) updateSnapshot(msg pushed) tea.Cmd {
 		m.cursor, m.scroll = m.list.Clamp(m.cursor, m.scroll, m.height())
 	}
 	return next(m.watch, m.updates)
+}
+
+func (m *Model) selectActive() bool {
+	for i, rowIndex := range m.list.Selectable {
+		row := m.list.Rows[rowIndex]
+		if row.Kind == tree.Node && row.Node.Ref() == m.snapshot.Status.NodeRef {
+			m.cursor = i
+			return true
+		}
+	}
+	return false
+}
+
+func (m *Model) focusActive() {
+	if !m.connected() {
+		return
+	}
+	if !m.selectActive() && m.filter.Value() != "" {
+		m.filter.SetValue("")
+		m.refilter()
+		m.selectActive()
+	}
+	m.cursor, m.scroll = m.list.Reveal(m.cursor, m.scroll, m.height())
 }
 
 func subWarning(previous, current []ipc.Subscription) string {
@@ -271,6 +298,14 @@ func (m *Model) key(msg tea.KeyPressMsg) tea.Cmd {
 	case "enter":
 		if r, ok := m.list.At(m.cursor); ok {
 			return m.activate(r)
+		}
+	case "x":
+		return m.disconnect()
+	case "f":
+		m.focusActive()
+	case "c":
+		if m.live && m.last != nil {
+			return m.connect(m.last.Ref())
 		}
 	case "t":
 		return m.probe()
@@ -341,7 +376,7 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 	m.navigation.Reset()
 	mouse := msg.Mouse()
 	if click, ok := msg.(tea.MouseClickMsg); ok && click.Button == tea.MouseLeft && click.Y == 0 {
-		if tun, ok := modeAt(click.X, m.w, lipgloss.Width(style.Title())); ok {
+		if tun, ok := modeAt(click.X, m.w); ok {
 			return m.setTun(tun)
 		}
 		return nil
@@ -359,7 +394,11 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 			activate := cursor == m.cursor && !m.filter.Focused()
 			m.cursor, m.scroll = m.list.Reveal(cursor, m.scroll, m.height())
 			if activate {
-				return m.activate(m.list.Rows[m.list.Selectable[cursor]])
+				row := m.list.Rows[m.list.Selectable[cursor]]
+				if row.Kind == tree.Node && m.connected() && row.Node.Ref() == m.snapshot.Status.NodeRef {
+					return m.disconnect()
+				}
+				return m.activate(row)
 			}
 		}
 	case tea.MouseWheelMsg:

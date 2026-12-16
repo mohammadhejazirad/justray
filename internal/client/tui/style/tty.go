@@ -30,6 +30,7 @@ func (t Terminal) pick(tty, rich string) string {
 }
 
 func (t Terminal) Bar() string   { return t.pick("| ", "▎ ") }
+func (t Terminal) Rule() string  { return t.pick("-", "─") }
 func (t Terminal) Sep() string   { return t.pick("-", "·") }
 func (t Terminal) Move() string  { return t.pick("j/k", "↑/↓") }
 func (t Terminal) Fold() string  { return t.pick("h/l", "←/→") }

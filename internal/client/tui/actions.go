@@ -15,18 +15,34 @@ func (m *Model) activate(r tree.Row) tea.Cmd {
 	if r.Kind == tree.Header {
 		return action(false, nil, func() error { return m.client.SetCollapsed(m.watch, r.Sub.SubscriptionID, nil) })
 	}
-	if m.connecting {
+	return m.connect(r.Node.Ref())
+}
+
+func (m *Model) connectionAction(label string, start, fn func() error) tea.Cmd {
+	if m.changingConnection() {
 		return nil
 	}
 	m.err = ""
+	m.pending = label
+	return action(true, start, fn)
+}
 
-	m.connecting = true
-	act := func() error { return m.client.Disconnect(m.watch) }
-	ref := r.Node.Ref()
-	if !m.connected() || m.snapshot.Status.NodeRef != ref {
-		act = func() error { return m.await(m.client.Connect(m.watch, ref, nil), ref, true) }
+func (m *Model) connect(ref domain.NodeRef) tea.Cmd {
+	if m.connected() && m.snapshot.Status.NodeRef == ref {
+		return nil
 	}
-	return action(true, m.start, act)
+	return m.connectionAction("Connecting", m.start, func() error {
+		return m.await(m.client.Connect(m.watch, ref, nil), ref, true)
+	})
+}
+
+func (m *Model) disconnect() tea.Cmd {
+	if !m.connected() {
+		return nil
+	}
+	return m.connectionAction("Disconnecting", nil, func() error {
+		return m.client.Disconnect(m.watch)
+	})
 }
 
 func (m *Model) fold(collapsed bool) tea.Cmd {
@@ -100,13 +116,11 @@ func (m *Model) reorder(dir int) tea.Cmd {
 }
 
 func (m *Model) setTun(enable bool) tea.Cmd {
-	if m.connecting || m.snapshot.Settings.Port == 0 {
+	if m.snapshot.Settings.Port == 0 {
 		return nil
 	}
-	m.err = ""
-	m.connecting = true
 	ref := m.snapshot.Status.NodeRef
-	return action(true, m.start, func() error {
+	return m.connectionAction("Switching mode", m.start, func() error {
 		return m.await(m.client.SetTun(m.watch, enable), ref, enable)
 	})
 }

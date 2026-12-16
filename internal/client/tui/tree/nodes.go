@@ -5,6 +5,9 @@ import (
 	"slices"
 	"strings"
 
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/luynrs/justray/internal/client/tui/style"
 	"github.com/luynrs/justray/internal/domain"
 	"github.com/luynrs/justray/internal/ipc"
@@ -24,7 +27,7 @@ func (d Data) Render(r Row, selected bool, width int) string {
 	case Header:
 		return bar + d.header(*r.Sub, slices.Contains(d.Collapsed, r.Sub.SubscriptionID), selected)
 	}
-	return bar + style.Flush(d.node(*r.Node, selected), d.info(*r.Node), width-2)
+	return bar + d.node(*r.Node, selected, width-2)
 }
 
 func (d Data) header(s ipc.Subscription, collapsed, selected bool) string {
@@ -51,21 +54,37 @@ func (d Data) meta(s ipc.Subscription) string {
 	return style.Gray.Render(prefix + "never updated")
 }
 
-func (d Data) node(n ipc.Node, selected bool) string {
-	name := d.Terminal.Sanitize(n.Name, d.Emoji)
-	if selected {
-		name = style.Cyan.Render(name)
-	}
+func (d Data) node(n ipc.Node, selected bool, width int) string {
 	active := d.active(n)
-	line := "  " + d.dot(n, active) + " " + name
+	prefix := "  " + d.dot(n, active) + " "
+	name := d.Terminal.Sanitize(n.Name, d.Emoji)
+	var suffix string
 	if lat := n.Latency(); lat != "" {
 		latStyle := style.Gray
-		if active && !n.Alive {
+		if !n.Alive {
 			latStyle = style.Red
 		}
-		line += " " + latStyle.Render(lat)
+		suffix = " " + latStyle.Render(lat)
 	}
-	return line
+	if active {
+		suffix += style.Green.Bold(true).Render("  active")
+	}
+
+	// Keep the name and status readable before spending space on optional details.
+	available := width - lipgloss.Width(prefix) - lipgloss.Width(suffix)
+	info := d.info(n)
+	if space := lipgloss.Width(info) + 2; info != "" && available-space >= min(16, lipgloss.Width(name)) {
+		available -= space
+	} else {
+		info = ""
+	}
+	name = ansi.Truncate(name, max(available, 4), "...")
+	if selected {
+		name = style.Cyan.Bold(true).Render(name)
+	} else if active {
+		name = style.Bold.Render(name)
+	}
+	return style.Flush(prefix+name+suffix, info, width)
 }
 
 func (d Data) info(node ipc.Node) string {

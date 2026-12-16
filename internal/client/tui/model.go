@@ -28,6 +28,7 @@ type Model struct {
 	client *ipc.Client
 
 	snapshot ipc.Snapshot
+	last     *ipc.Node
 	busy     bool
 	terminal style.Terminal
 
@@ -50,14 +51,14 @@ type Model struct {
 	modalBody    image.Rectangle
 	dimmedColors map[color.Color]color.Color
 
-	live       bool
-	updates    chan pushed
-	watch      context.Context
-	stop       context.CancelFunc
-	starting   bool
-	connecting bool
-	importing  int
-	start      func() error
+	live      bool
+	updates   chan pushed
+	watch     context.Context
+	stop      context.CancelFunc
+	starting  bool
+	pending   string
+	importing int
+	start     func() error
 
 	err     string
 	errAt   time.Time
@@ -116,7 +117,11 @@ func (m *Model) Init() tea.Cmd {
 }
 
 func (m *Model) needsSpinner() bool {
-	return m.connecting || m.starting || m.importing > 0 || m.live && m.busy
+	return m.pending != "" || m.starting || m.importing > 0 || m.live && m.busy
+}
+
+func (m *Model) changingConnection() bool {
+	return m.pending != "" || m.live && m.snapshot.Status.Busy
 }
 
 func (m *Model) syncTTY() {

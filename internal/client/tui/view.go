@@ -2,6 +2,7 @@ package tui
 
 import (
 	"cmp"
+	"fmt"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -12,15 +13,19 @@ import (
 	"github.com/luynrs/justray/internal/client/tui/tree"
 )
 
-const (
-	modeProxy = " Proxy "
-	modeTun   = "  TUN  "
-)
+func modeLabels(w int) (proxy, tun string) {
+	proxy, tun = " Proxy ", "  TUN  "
+	if w < lipgloss.Width(style.Title())+2+style.SegmentWidth(proxy)+style.SegmentWidth(tun) {
+		return "Proxy", "TUN"
+	}
+	return proxy, tun
+}
 
-func modeAt(x, w, leftWidth int) (tun, ok bool) {
-	proxyW, tunW := style.SegmentWidth(modeProxy), style.SegmentWidth(modeTun)
-	start := style.RightStart(w, leftWidth, proxyW+tunW)
-	return x >= start+proxyW, x >= start && x < w
+func modeAt(x, w int) (tun, ok bool) {
+	proxy, tunnel := modeLabels(w)
+	split := w - style.SegmentWidth(tunnel)
+	start := split - style.SegmentWidth(proxy)
+	return x >= split, start >= 0 && x >= start && x < w
 }
 
 func (m *Model) View() tea.View {
@@ -45,7 +50,8 @@ func (m *Model) content() string {
 		} else {
 			body = m.tree()
 		}
-		content = style.Fit(content+"\n\n"+body, m.h-footerLines) + "\n\n" + m.footer() + "\n"
+		rule := style.Gray.Render(strings.Repeat(m.terminal.Rule(), m.w))
+		content = style.Fit(content+"\n\n"+body, m.h-footerLines) + "\n" + rule + "\n" + m.footer() + "\n"
 		err := m.err
 		if m.dialog != nil {
 			err = cmp.Or(m.dialog.Err(), err)
@@ -67,13 +73,38 @@ func (m *Model) content() string {
 }
 
 func (m *Model) title() string {
-	var right string
+	left := style.Title()
 	if m.dialog != nil {
-		right = m.dialog.TabBar()
-	} else {
-		right = m.terminal.Segment(modeProxy, !m.snapshot.Status.Tun) + m.terminal.Segment(modeTun, m.snapshot.Status.Tun)
+		return style.Clip(style.Flush(left, m.dialog.TabBar(), m.w), m.w)
 	}
-	return style.Clip(style.Flush(style.Title(), right, m.w), m.w)
+	proxy, tun := modeLabels(m.w)
+	right := m.terminal.Segment(proxy, !m.snapshot.Status.Tun) + m.terminal.Segment(tun, m.snapshot.Status.Tun)
+	room := m.w - lipgloss.Width(right)
+	if room < 0 {
+		if m.snapshot.Status.Tun {
+			return style.Clip(m.terminal.Segment(tun, true), m.w)
+		}
+		return style.Clip(m.terminal.Segment(proxy, true), m.w)
+	}
+	if room < lipgloss.Width(style.Brand())+2 {
+		return strings.Repeat(" ", room) + right
+	}
+	if room < lipgloss.Width(left)+2 {
+		left = style.Brand()
+	}
+	total := len(m.snapshot.Nodes)
+	count := fmt.Sprintf("%d nodes", total)
+	if total == 1 {
+		count = "1 node"
+	}
+	if strings.TrimSpace(m.filter.Value()) != "" {
+		count = fmt.Sprintf("%d/%d matched", m.list.Matches, total)
+	}
+	summary := "  " + m.terminal.Sep() + "  " + count
+	if m.live && lipgloss.Width(left+summary)+2 <= room {
+		left += style.Gray.Render(summary)
+	}
+	return style.Flush(left, right, m.w)
 }
 
 func (m *Model) tree() string {
@@ -92,46 +123,64 @@ func (m *Model) tree() string {
 			lines = append(lines, style.Clip(data.Render(r, selected, m.w), m.w))
 		}
 	case m.filter.Value() != "":
-		lines = append(lines, style.Clip("    "+style.Gray.Render("No matches: "+m.filter.Value()), m.w))
+		lines = append(lines, style.Clip("  No matching nodes    "+style.KeyHint("esc", "clear filter"), m.w))
 	default:
-		lines = append(lines, style.Clip("    "+style.Gray.Render("No subscriptions. Press ")+style.Bold.Render("a")+style.Gray.Render(" to add one"), m.w))
+		lines = append(lines, style.Clip("  "+style.Bold.Render("No subscriptions yet"), m.w),
+			style.Clip("  "+style.KeyHint("a", "Add a subscription or node link"), m.w))
 	}
 
 	return strings.Join(lines, "\n")
 }
 
 func (m *Model) footer() string {
-	connected := m.connected()
-	connecting := m.connecting || m.live && m.snapshot.Status.Busy
-	icon, iconStyle := m.terminal.Dot(connected), style.Gray
-	switch {
-	case m.starting || connecting || m.importing > 0:
-		icon, iconStyle = m.spin.View(), style.Yellow
-	case connected:
-		iconStyle = style.Green
-	}
-
-	var label string
-	switch {
-	case connected:
-		label = m.terminal.Sanitize(m.snapshot.Status.NodeName, m.emoji()) + " " + style.Gray.Render(m.terminal.Sep()) + " " + style.Uptime(m.snapshot.Status.Uptime())
-	case m.starting:
-		label = style.Gray.Render("starting daemon")
-	case connecting:
-		label = style.Gray.Render("connecting")
-	case m.importing > 0:
-		label = style.Gray.Render("importing")
-	default:
-		label = style.Gray.Render("disconnected")
-	}
-
-	status := iconStyle.Render(icon) + " " + label
-
 	hint := m.footerHint()
 	hintWidth := lipgloss.Width(hint)
 	width := max(m.w-hintWidth-2, 0)
-	status = ansi.Truncate(status, width, strings.Repeat(".", min(3, width)))
+	status := ansi.Truncate(m.statusLine(width), width, strings.Repeat(".", min(3, width)))
 	return style.Pad(status, max(m.w-hintWidth, 0)) + hint
+}
+
+func (m *Model) statusLine(width int) string {
+	sep := style.Gray.Render(" " + m.terminal.Sep() + " ")
+	progress := style.Yellow.Render(m.spin.View()) + " "
+	switch {
+	case m.starting:
+		return progress + "Starting daemon"
+	case m.pending != "":
+		return progress + m.pending
+	case !m.live:
+		return style.Yellow.Render(m.terminal.Dot(false) + " Daemon offline")
+	case m.snapshot.Status.Busy:
+		return progress + "Updating"
+	case m.connected():
+		st := m.snapshot.Status
+		prefix := style.Green.Render(m.terminal.Dot(true)) + " "
+		if m.importing > 0 {
+			prefix = progress + "Importing" + sep
+		} else if width >= 32 {
+			prefix += style.Green.Bold(true).Render("Connected") + sep
+		}
+		name := m.terminal.Sanitize(st.NodeName, m.emoji())
+		suffix := sep + style.Uptime(st.Uptime())
+		if !st.Tun && st.Port > 0 {
+			port := sep + style.Gray.Render(fmt.Sprintf("port %d", st.Port))
+			if lipgloss.Width(prefix+name+suffix+port) <= width {
+				suffix += port
+			}
+		}
+		if space := width - lipgloss.Width(prefix+suffix); space >= 8 {
+			return prefix + ansi.Truncate(name, space, "...") + suffix
+		}
+		return prefix + name
+	case m.importing > 0:
+		return progress + "Importing"
+	default:
+		label := style.Gray.Render(m.terminal.Dot(false) + " Disconnected")
+		if m.last != nil && width >= 28 {
+			label += sep + style.Gray.Render("Last ") + m.terminal.Sanitize(m.last.Name, m.emoji())
+		}
+		return label
+	}
 }
 
 func (m *Model) footerHint() string {
@@ -142,8 +191,24 @@ func (m *Model) footerHint() string {
 		return m.terminal.KeyHints(m.w, [2]string{m.terminal.Enter(), "apply"}, [2]string{"esc", "cancel"})
 	case m.dialog != nil && m.dialog.Changed():
 		return m.terminal.KeyHints(m.w, [2]string{"esc", "save"}, [2]string{"q", "discard"}, [2]string{"?", "shortcuts"})
+	case m.dialog != nil || !m.live || m.changingConnection():
+		return m.helpHint()
 	}
-	return m.helpHint()
+	width := max(m.w/2, m.w-44, 1)
+	help := [2]string{"?", "shortcuts"}
+	if m.connected() {
+		return m.terminal.KeyHints(width, [2]string{"x", "disconnect"}, [2]string{"f", "locate"}, help)
+	}
+	primary := [2]string{"a", "add"}
+	if row, ok := m.list.At(m.cursor); ok && row.Kind == tree.Node {
+		primary = [2]string{m.terminal.Enter(), "connect"}
+	} else if m.filter.Value() != "" {
+		primary = [2]string{"esc", "clear filter"}
+	}
+	if m.last != nil {
+		return m.terminal.KeyHints(width, [2]string{"c", "reconnect"}, primary, help)
+	}
+	return m.terminal.KeyHints(width, primary, [2]string{"/", "filter"}, help)
 }
 
 func (m *Model) helpHint() string {

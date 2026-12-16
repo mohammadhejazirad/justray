@@ -34,9 +34,9 @@ var (
 	}
 )
 
-func Title() string {
-	return Blue.Bold(true).Render("JustRay") + " " + Gray.Render(version.String())
-}
+func Brand() string { return Blue.Bold(true).Render("JustRay") }
+
+func Title() string { return Brand() + " " + Gray.Render(version.String()) }
 
 func ResizeInput(input *textinput.Model, width int) {
 	width = max(width, 1)

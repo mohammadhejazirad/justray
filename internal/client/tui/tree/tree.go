@@ -67,6 +67,7 @@ func Groups(subs []ipc.Subscription, nodes []ipc.Node) []Group {
 type List struct {
 	Rows       []Row
 	Selectable []int
+	Matches    int // nodes matching the query, including those in folded groups
 }
 
 func (d Data) List(groups []Group, query string) List {
@@ -79,6 +80,7 @@ func (d Data) List(groups []Group, query string) List {
 	}
 	rows := make([]Row, 0, capacity+2*len(groups))
 	selectable := make([]int, 0, capacity)
+	matches := 0
 	for i := range groups {
 		group := &groups[i]
 		sub := group.Sub
@@ -104,6 +106,7 @@ func (d Data) List(groups []Group, query string) List {
 			if filtered && !strings.Contains(group.search[j], query) {
 				continue
 			}
+			matches++
 			if !collapsed || d.active(*node) {
 				selectable = append(selectable, len(rows))
 				rows = append(rows, Row{Kind: Node, Sub: sub, Node: node})
@@ -114,7 +117,7 @@ func (d Data) List(groups []Group, query string) List {
 			selectable = selectable[:first]
 		}
 	}
-	return List{Rows: rows, Selectable: selectable}
+	return List{Rows: rows, Selectable: selectable, Matches: matches}
 }
 
 func (l List) Position(cursor int) int {
