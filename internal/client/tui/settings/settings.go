@@ -71,8 +71,20 @@ var tabs = []tab{
 		text("Probe URL", domain.DefaultProbeURL, func(settings *domain.Settings) *string { return &settings.ProbeURL }),
 	}},
 	{name: "Connection", fields: []field{
-		choice("Proxy type", domain.ProxyTypes, func(settings *domain.Settings) *string { return &settings.ProxyType }),
-		number("Proxy port", domain.DefaultPort, func(settings *domain.Settings) *int { return &settings.Port }),
+		{
+			name: "Port (Proxy / System Proxy)",
+			hint: strconv.Itoa(domain.DefaultPort),
+			get:  func(s *domain.Settings) string { return strconv.Itoa(s.Port) },
+			set: func(s *domain.Settings, in string) error {
+				value := cmp.Or(strings.TrimSpace(in), strconv.Itoa(domain.DefaultPort))
+				port, err := strconv.Atoi(value)
+				if err != nil || !domain.ValidPort(port) {
+					return fmt.Errorf("proxy port must be between 1 and 65535")
+				}
+				s.Port = port
+				return nil
+			},
+		},
 		choice("Preferred IP type", domain.IPVersions, func(settings *domain.Settings) *string { return &settings.IPVersion }),
 		choice("Allow LAN", domain.Toggle, func(settings *domain.Settings) *string { return &settings.AllowLAN }),
 		choice("Tunnel stack", domain.TunStacks, func(settings *domain.Settings) *string { return &settings.TunStack }),
@@ -163,6 +175,12 @@ func New(s domain.Settings, top, width, height int) *Model {
 		m.focus(m.editable[0])
 	}
 	return m
+}
+
+// EditProxyPort opens the first field of the Connection tab from the main list.
+func (s *Model) EditProxyPort() tea.Cmd {
+	s.switchTab(1 - s.tab)
+	return s.activate()
 }
 
 func (s *Model) Result() (domain.Settings, domain.Settings, error) {

@@ -131,6 +131,9 @@ func (e *box) start(ctx context.Context, spec Spec) error {
 		link.Delete(domain.Interface)
 		inst, err = start(runtimeCtx, *options)
 	}
+	if errors.Is(err, syscall.EADDRINUSE) {
+		return fmt.Errorf("proxy port %d is in use. Press p in the list to change it", spec.Settings.Port)
+	}
 	if err != nil {
 		return cmp.Or(ctx.Err(), err)
 	}

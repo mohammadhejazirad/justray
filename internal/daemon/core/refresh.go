@@ -188,7 +188,7 @@ func (c *Core) runRefresh(call *refreshCall, sub store.Subscription) {
 			if err != nil {
 				return err
 			}
-			return c.external(func() error { return c.conn.Apply(ctx, node, ref, next.Settings, status.Tun) })
+			return c.external(func() error { return c.conn.Apply(ctx, node, ref, next.Settings, status.Mode == domain.ModeTUN) })
 		}
 		return nil
 	})

@@ -100,7 +100,7 @@ func (c *Client) Snapshot(ctx context.Context) (Snapshot, error) {
 	return call[Snapshot](ctx, c, "Snapshot", Arguments{})
 }
 
-func (c *Client) AwaitConnection(ctx context.Context, ref domain.NodeRef, mode *bool) (Snapshot, error) {
+func (c *Client) AwaitConnection(ctx context.Context, ref domain.NodeRef, mode *domain.ConnectionMode) (Snapshot, error) {
 	ctx, cancel := context.WithTimeout(ctx, Timeout)
 	defer cancel()
 	pending := false
@@ -114,7 +114,7 @@ func (c *Client) AwaitConnection(ctx context.Context, ref domain.NodeRef, mode *
 			pending = pending || errors.Is(err, ErrNoDaemon)
 		case status.Error != "":
 			return snapshot, errors.New(status.Error)
-		case status.Connected && status.NodeRef == ref && (mode == nil || status.Tun == *mode):
+		case status.Connected && status.NodeRef == ref && (mode == nil || status.Mode == *mode):
 			return snapshot, nil
 		case pending:
 			return snapshot, errors.New("daemon restarted without requested connection")
@@ -147,8 +147,8 @@ func (c *Client) MoveSubscription(ctx context.Context, id string, dir int) error
 func (c *Client) RefreshSubscriptions(ctx context.Context, id string) error {
 	return c.command(ctx, "RefreshSubscriptions", Arguments{SubscriptionID: id})
 }
-func (c *Client) Connect(ctx context.Context, ref domain.NodeRef, mode *bool) error {
-	return c.command(ctx, "Connect", Arguments{NodeID: ref.NodeID, SubscriptionID: ref.SubscriptionID, Tun: mode})
+func (c *Client) Connect(ctx context.Context, ref domain.NodeRef, mode *domain.ConnectionMode) error {
+	return c.command(ctx, "Connect", Arguments{NodeID: ref.NodeID, SubscriptionID: ref.SubscriptionID, Mode: mode})
 }
 func (c *Client) Disconnect(ctx context.Context) error {
 	return c.command(ctx, "Disconnect", Arguments{})
@@ -158,8 +158,8 @@ func (c *Client) Probe(ctx context.Context, subID, nodeID string) error {
 	return c.command(ctx, "Probe", Arguments{SubscriptionID: subID, NodeID: nodeID})
 }
 
-func (c *Client) SetTun(ctx context.Context, enable bool) error {
-	return c.command(ctx, "SetTun", Arguments{Tun: new(enable)})
+func (c *Client) SetMode(ctx context.Context, mode domain.ConnectionMode) error {
+	return c.command(ctx, "SetMode", Arguments{Mode: &mode})
 }
 
 func (c *Client) SetSettings(ctx context.Context, previous, next domain.Settings) error {

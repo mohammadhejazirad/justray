@@ -20,13 +20,11 @@ var upCmd = &cobra.Command{
 }
 
 func (a *app) up(cmd *cobra.Command, args []string) error {
-	tun, _ := cmd.Flags().GetBool("tun")
-	proxy, _ := cmd.Flags().GetBool("proxy")
-	asRegex, _ := cmd.Flags().GetBool("regex")
-	var mode *bool
-	if tun || proxy {
-		mode = &tun
+	mode, err := requestedMode(cmd)
+	if err != nil {
+		return err
 	}
+	asRegex, _ := cmd.Flags().GetBool("regex")
 	if asRegex && len(args) == 0 {
 		return errors.New("missing regex pattern")
 	}
@@ -44,8 +42,8 @@ func (a *app) up(cmd *cobra.Command, args []string) error {
 	} else {
 		if snapshot.Status.Connected {
 			if mode != nil {
-				snapshot, err = a.run(ctx, "Switching to "+strings.ToUpper(modeWord(*mode)), func() error {
-					return a.client.SetTun(ctx, *mode)
+				snapshot, err = a.run(ctx, "Switching to "+strings.ToUpper(mode.Label()), func() error {
+					return a.client.SetMode(ctx, *mode)
 				}, snapshot.Status.NodeRef, mode)
 				if err != nil {
 					return err
@@ -76,20 +74,34 @@ func (a *app) up(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
+func requestedMode(cmd *cobra.Command) (*domain.ConnectionMode, error) {
+	var mode *domain.ConnectionMode
+	for _, candidate := range []domain.ConnectionMode{domain.ModeProxy, domain.ModeSystemProxy, domain.ModeTUN} {
+		if enabled, _ := cmd.Flags().GetBool(string(candidate)); enabled {
+			if mode != nil {
+				return nil, errors.New("choose only one of --proxy, --system-proxy or --tun")
+			}
+			mode = &candidate
+		}
+	}
+	return mode, nil
+}
+
 func init() {
 	upCmd.Flags().Bool("tun", false, "Connect in TUN mode")
-	upCmd.Flags().Bool("proxy", false, "Connect in proxy mode")
+	upCmd.Flags().Bool("proxy", false, "Start a local proxy")
+	upCmd.Flags().Bool("system-proxy", false, "Set the operating system proxy while connected")
 	upCmd.Flags().BoolP("regex", "r", false, "Match node name by regular expression")
 }
 
-func (a *app) run(ctx context.Context, text string, op func() error, ref domain.NodeRef, want *bool) (ipc.Snapshot, error) {
+func (a *app) run(ctx context.Context, text string, op func() error, ref domain.NodeRef, want *domain.ConnectionMode) (ipc.Snapshot, error) {
 	stop := a.spin(text)
 	err := op()
 	stop()
 	if err == nil {
 		snapshot, err := a.client.Snapshot(ctx)
 		st := snapshot.Status
-		if err == nil && (!st.Connected || st.NodeRef != ref || want != nil && st.Tun != *want) {
+		if err == nil && (!st.Connected || st.NodeRef != ref || want != nil && st.Mode != *want) {
 			return snapshot, errors.New("requested connection is not active")
 		}
 		return snapshot, err
@@ -100,7 +112,7 @@ func (a *app) run(ctx context.Context, text string, op func() error, ref domain.
 	stop = a.spin("Granting permissions")
 	defer stop()
 	if want == nil {
-		want = new(true)
+		want = new(domain.ModeTUN)
 	}
 	return a.client.AwaitConnection(ctx, ref, want)
 }

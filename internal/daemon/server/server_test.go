@@ -109,7 +109,7 @@ func TestWatchLifecycle(t *testing.T) {
 		conn, err := net.Dial("unix", listener.Addr().String())
 		requireNoError(t, err)
 		_ = conn.SetDeadline(time.Now().Add(time.Second))
-		err = json.NewEncoder(conn).Encode(ipc.Request{Version: ver, Method: "SetTun", Arguments: ipc.Arguments{Tun: new(true)}})
+		err = json.NewEncoder(conn).Encode(ipc.Request{Version: ver, Method: "SetMode", Arguments: ipc.Arguments{Mode: new(domain.ModeTUN)}})
 		if err != nil {
 			_ = conn.Close()
 			t.Fatal(err)
@@ -121,7 +121,7 @@ func TestWatchLifecycle(t *testing.T) {
 			t.Fatalf("version %q: %+v, %v", ver, resp, err)
 		}
 	}
-	if current, err := client.Snapshot(t.Context()); err != nil || current.Status.Tun {
+	if current, err := client.Snapshot(t.Context()); err != nil || current.Status.Mode != domain.ModeProxy {
 		t.Fatalf("rejected request changed state: %+v, %v", current, err)
 	}
 
@@ -145,8 +145,8 @@ func TestWatchLifecycle(t *testing.T) {
 	if err := readSnapshot(); err != nil || len(snapshot.Nodes) != 2 || snapshot.Nodes[0].NodeID == snapshot.Nodes[1].NodeID {
 		t.Fatalf("duplicate link snapshot: %+v, %v", snapshot, err)
 	}
-	requireNoError(t, client.SetTun(t.Context(), true))
-	if err := readSnapshot(); err != nil || !snapshot.Status.Tun {
+	requireNoError(t, client.SetMode(t.Context(), domain.ModeTUN))
+	if err := readSnapshot(); err != nil || snapshot.Status.Mode != domain.ModeTUN {
 		t.Fatalf("TUN snapshot: %+v, %v", snapshot, err)
 	}
 	settings := snapshot.Settings
@@ -686,7 +686,7 @@ func TestSwitch(t *testing.T) {
 	client.QuickTimeout = 5 * time.Second
 	a := domain.NodeRef{SubscriptionID: "sub", NodeID: "a"}
 	b := domain.NodeRef{SubscriptionID: "sub", NodeID: "b"}
-	tun := true
+	tun := domain.ModeTUN
 	start := func(failB, failTun error) (*core.Core, func()) {
 		app, err := core.New(t.Context(), disk, connection.New(t.Context(), dir, func(context.Context, string) engine.Engine {
 			return &switchEngine{failB: failB, failTun: failTun}
@@ -725,7 +725,7 @@ func TestSwitch(t *testing.T) {
 		snapshot, err := client.Snapshot(t.Context())
 		requireNoError(t, err)
 		if state.Active != ref || state.Last != ref || state.Tun != mode || (state.Pending != nil) != pending ||
-			snapshot.Selected != ref || !pending && (!snapshot.Status.Connected || snapshot.Status.NodeRef != ref || snapshot.Status.Tun != mode) {
+			snapshot.Selected != ref || !pending && (!snapshot.Status.Connected || snapshot.Status.NodeRef != ref || (snapshot.Status.Mode == domain.ModeTUN) != mode) {
 			t.Fatalf("state=%+v snapshot=%+v", state, snapshot)
 		}
 	}
@@ -736,7 +736,7 @@ func TestSwitch(t *testing.T) {
 		t.Fatalf("ordinary switch failure was treated as elevation: %v", err)
 	}
 	check(a, false, false)
-	if err := client.SetTun(t.Context(), true); err == nil || errors.Is(err, ipc.ErrElevate) {
+	if err := client.SetMode(t.Context(), domain.ModeTUN); err == nil || errors.Is(err, ipc.ErrElevate) {
 		t.Fatalf("ordinary TUN failure was treated as elevation: %v", err)
 	}
 	check(a, false, false)
@@ -766,7 +766,7 @@ func TestSwitch(t *testing.T) {
 
 	_, stop = start(permission, permission)
 	check(a, false, false)
-	if err := client.SetTun(t.Context(), true); !errors.Is(err, ipc.ErrElevate) {
+	if err := client.SetMode(t.Context(), domain.ModeTUN); !errors.Is(err, ipc.ErrElevate) {
 		t.Fatalf("mode elevation request: %v", err)
 	}
 	check(a, false, true)

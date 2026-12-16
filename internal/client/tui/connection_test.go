@@ -32,9 +32,10 @@ func testModel(t *testing.T, connected bool) *Model {
 		},
 	}
 	s.Settings.Port = domain.DefaultPort
+	s.Status.Mode = domain.ModeProxy
 	s.Selected = s.Nodes[0].Ref()
 	if connected {
-		s.Status = ipc.Status{Connected: true, NodeRef: s.Selected, NodeName: s.Nodes[0].Name, Port: s.Settings.Port}
+		s.Status = ipc.Status{Connected: true, Mode: domain.ModeProxy, NodeRef: s.Selected, NodeName: s.Nodes[0].Name, Port: s.Settings.Port}
 	}
 	m.updateSnapshot(pushed{live: true, snapshot: s})
 	return m
@@ -217,9 +218,9 @@ func TestConnectionDisplay(t *testing.T) {
 			}
 			if width >= 24 {
 				title := ansi.Strip(m.title())
-				for label, wantTun := range map[string]bool{"Proxy": false, "TUN": true} {
+				for label, want := range map[string]domain.ConnectionMode{"Proxy": domain.ModeProxy, "System": domain.ModeSystemProxy, "TUN": domain.ModeTUN} {
 					left, _, found := strings.Cut(title, label)
-					if tun, ok := modeAt(lipgloss.Width(left), width); !found || !ok || tun != wantTun {
+					if mode, ok := modeAt(lipgloss.Width(left), width); !found || !ok || mode != want {
 						t.Fatalf("bad mouse target for %s in %q", label, title)
 					}
 				}
@@ -233,7 +234,62 @@ func TestConnectionDisplay(t *testing.T) {
 	}
 }
 
-func TestDisconnectHelp(t *testing.T) {
+func TestModeKeys(t *testing.T) {
+	for _, connected := range []bool{false, true} {
+		m := testModel(t, connected)
+		for _, test := range []struct {
+			key  rune
+			want domain.ConnectionMode
+		}{
+			{'m', domain.ModeSystemProxy}, {'m', domain.ModeTUN}, {'m', domain.ModeProxy},
+			{'M', domain.ModeTUN}, {'M', domain.ModeSystemProxy}, {'M', domain.ModeProxy},
+		} {
+			req := sendKey(t, m, test.key)
+			if req.Method != "SetMode" || req.Arguments.Mode == nil || *req.Arguments.Mode != test.want {
+				t.Fatalf("key %c from %s sent %+v", test.key, m.snapshot.Status.Mode, req)
+			}
+			m.snapshot.Status.Mode = test.want
+		}
+	}
+}
+
+func TestProxyPortEditor(t *testing.T) {
+	m := testModel(t, true)
+	m.snapshot.Settings.Port = 23456
+	m.updateInput(keyPress('p'))
+	if m.dialog == nil || !m.dialog.Editing() || !strings.Contains(m.content(), "23456") {
+		t.Fatal("proxy port editor did not open with the current port")
+	}
+	edit := func(value string) {
+		m.updateInput(tea.KeyPressMsg{Code: 'u', Mod: tea.ModCtrl})
+		for _, digit := range value {
+			m.updateInput(keyPress(digit))
+		}
+		m.updateInput(keyPress(tea.KeyEnter))
+	}
+	for _, value := range []string{"0", "-1", "65536", "abc"} {
+		edit(value)
+		if !m.dialog.Editing() || m.dialog.Err() == "" || m.dialog.Changed() {
+			t.Fatalf("invalid input %q was accepted", value)
+		}
+	}
+	edit("65535")
+	next, orig, err := m.dialog.Result()
+	if err != nil || m.dialog.Editing() || next.Port != 65535 || orig.Port != 23456 {
+		t.Fatalf("port change: %d -> %d, %v", orig.Port, next.Port, err)
+	}
+	m.updateInput(keyPress(tea.KeyEnter))
+	edit("")
+	next, _, err = m.dialog.Result()
+	if err != nil || next.Port != 10808 {
+		t.Fatalf("blank port did not reset to 10808: %d, %v", next.Port, err)
+	}
+	if cmd := m.updateInput(keyPress(tea.KeyEsc)); cmd == nil || !m.saving {
+		t.Fatal("Esc did not save settings")
+	}
+}
+
+func TestConnectionHelp(t *testing.T) {
 	m := testModel(t, false)
 	for _, tty := range []style.Terminal{false, true} {
 		m.terminal = tty
@@ -241,8 +297,10 @@ func TestDisconnectHelp(t *testing.T) {
 			m.Update(tea.WindowSizeMsg{Width: width, Height: 20})
 			m.updateInput(keyPress('?'))
 			help := strings.Join(strings.Fields(ansi.Strip(m.content())), " ")
-			if !strings.Contains(help, "x Disconnect (any row)") {
-				t.Fatalf("missing disconnect key in help at width %d, TTY %t\n%s", width, tty, help)
+			for _, hint := range []string{"x Disconnect (any row)", "m/M Next/previous mode", "p Edit proxy port"} {
+				if !strings.Contains(help, hint) {
+					t.Fatalf("missing %q in help at width %d, TTY %t\n%s", hint, width, tty, help)
+				}
 			}
 			m.updateInput(keyPress('?'))
 		}

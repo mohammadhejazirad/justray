@@ -28,5 +28,5 @@ func versionBlock() string {
 	}
 	ver := strings.TrimPrefix(version.String(), "v")
 	p := runtime.GOOS + "/" + runtime.GOARCH
-	return fmt.Sprintf("%s version %s (%s)\nhttps://github.com/luynrs/justray/releases/tag/%s\n", bin, ver, p, version.String())
+	return fmt.Sprintf("%s version %s (%s)\nhttps://github.com/mohammadhejazirad/justray/releases/tag/%s\n", bin, ver, p, version.String())
 }

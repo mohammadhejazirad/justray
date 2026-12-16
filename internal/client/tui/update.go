@@ -318,18 +318,23 @@ func (m *Model) key(msg tea.KeyPressMsg) tea.Cmd {
 	case "R", "shift+r":
 		return action(false, m.start, func() error { return m.client.RefreshSubscriptions(m.watch, "") })
 	case "m":
-		return m.setTun(!m.snapshot.Status.Tun)
+		return m.setMode(adjacentMode(m.snapshot.Status.Mode, 1))
+	case "M", "shift+m":
+		return m.setMode(adjacentMode(m.snapshot.Status.Mode, -1))
 	case "a":
 		m.activeModal = modalAdd
 		m.editor.SetValue("")
 		m.resizeModal()
 		return m.editor.Focus()
-	case "o":
+	case "o", "p":
 		if m.snapshot.Settings.Port == 0 {
 			return nil
 		}
 		m.dialog = settings.New(m.snapshot.Settings, topLines, m.w, m.height())
 		m.syncTTY()
+		if k == "p" {
+			return m.dialog.EditProxyPort()
+		}
 		return nil
 	case "/":
 		m.filter.CursorEnd()
@@ -378,8 +383,8 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 	m.navigation.Reset()
 	mouse := msg.Mouse()
 	if click, ok := msg.(tea.MouseClickMsg); ok && click.Button == tea.MouseLeft && click.Y == 0 {
-		if tun, ok := modeAt(click.X, m.w); ok {
-			return m.setTun(tun)
+		if mode, ok := modeAt(click.X, m.w); ok {
+			return m.setMode(mode)
 		}
 		return nil
 	}

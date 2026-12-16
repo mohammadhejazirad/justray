@@ -30,7 +30,7 @@ func fields(pairs ...[2]string) {
 
 func (a *app) headline(st ipc.Status) {
 	if st.Connected {
-		text := "Connected via " + strings.ToUpper(modeWord(st.Tun))
+		text := "Connected via " + strings.ToUpper(st.Mode.Label())
 		if uptime := st.Uptime(); uptime > 0 {
 			text += " for " + style.Uptime(uptime)
 		}
@@ -43,7 +43,7 @@ func (a *app) headline(st ipc.Status) {
 func (a *app) details(st ipc.Status, nodes []ipc.Node) {
 	n := lookup(st.NodeRef, nodes)
 	pairs := [][2]string{{"Node", a.name(st.NodeName, st.NodeRef.NodeID)}}
-	if !st.Tun && st.Port > 0 {
+	if st.Mode != domain.ModeTUN && st.Port > 0 {
 		pairs = append(pairs, [2]string{"Proxy", domain.ServerAddress("127.0.0.1", st.Port)})
 	}
 	fields(append(pairs, a.fields(n)...)...)
@@ -76,13 +76,6 @@ func (a *app) name(name, id string) string {
 }
 
 func shortID(id string) string { return id[:min(8, len(id))] }
-
-func modeWord(tun bool) string {
-	if tun {
-		return "tun"
-	}
-	return "proxy"
-}
 
 func (a *app) fail(err error) {
 	if msg := style.ErrorText(err); msg != "" {

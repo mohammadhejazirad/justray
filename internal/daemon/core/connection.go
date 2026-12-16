@@ -111,12 +111,27 @@ func (c *Core) RequestRestart(err error) {
 	}
 }
 
-func (c *Core) Connect(ctx context.Context, nodeID, subID string, mode *bool) error {
+func selectMode(next *store.State, mode domain.ConnectionMode) error {
+	switch mode {
+	case domain.ModeProxy:
+		next.Settings.ProxyType = "local"
+	case domain.ModeSystemProxy:
+		next.Settings.ProxyType = "system"
+	case domain.ModeTUN:
+		// Keep the proxy preference intact if privilege elevation fails.
+	default:
+		return fmt.Errorf("unknown connection mode %q", mode)
+	}
+	next.Tun = mode == domain.ModeTUN
+	return nil
+}
+
+func (c *Core) Connect(ctx context.Context, nodeID, subID string, mode *domain.ConnectionMode) error {
 	return c.change(ctx, false, func(ctx context.Context) error {
 		previous := c.current()
 		before := c.conn.Status()
 		if before.Connected {
-			previous.Active, previous.Last, previous.Tun = before.NodeRef, before.NodeRef, before.Tun
+			previous.Active, previous.Last, previous.Tun = before.NodeRef, before.NodeRef, before.Mode == domain.ModeTUN
 		}
 		previous.Pending = nil
 		next := previous
@@ -126,7 +141,9 @@ func (c *Core) Connect(ctx context.Context, nodeID, subID string, mode *bool) er
 		}
 		next.Active, next.Last = ref, ref
 		if mode != nil {
-			next.Tun = *mode
+			if err := selectMode(&next, *mode); err != nil {
+				return err
+			}
 		}
 		return c.finishConnection(ctx, previous, next, before, c.external(func() error { return c.conn.Connect(ctx, node, ref, next.Settings, next.Tun) }))
 	})
@@ -151,23 +168,25 @@ func (c *Core) finishDisconnect(ctx context.Context, next store.State, dropConn 
 	return nil
 }
 
-func (c *Core) SetTun(ctx context.Context, enable bool) error {
+func (c *Core) SetMode(ctx context.Context, mode domain.ConnectionMode) error {
 	return c.change(ctx, false, func(ctx context.Context) error {
 		previous := c.current()
 		before := c.conn.Status()
 		if before.Connected {
-			previous.Active, previous.Last, previous.Tun = before.NodeRef, before.NodeRef, before.Tun
+			previous.Active, previous.Last, previous.Tun = before.NodeRef, before.NodeRef, before.Mode == domain.ModeTUN
 		}
 		previous.Pending = nil
 		next := previous
-		next.Tun = enable
+		if err := selectMode(&next, mode); err != nil {
+			return err
+		}
 		var applyErr error
-		if before.Connected && before.Tun != enable {
+		if before.Connected && before.Mode != mode {
 			node, ref, err := find(next.Subscriptions, before.NodeRef)
 			if err != nil {
 				return err
 			}
-			applyErr = c.external(func() error { return c.conn.Apply(ctx, node, ref, next.Settings, enable) })
+			applyErr = c.external(func() error { return c.conn.Apply(ctx, node, ref, next.Settings, next.Tun) })
 		}
 		return c.finishConnection(ctx, previous, next, before, applyErr)
 	})
@@ -181,7 +200,7 @@ func (c *Core) finishConnection(ctx context.Context, previous, next store.State,
 	}
 	switch {
 	case err == nil:
-		if err = c.commit(next); err == nil {
+		if err = c.commitConnection(previous, next); err == nil {
 			c.conn.SetError(nil)
 			return nil
 		}
@@ -204,9 +223,24 @@ func (c *Core) finishConnection(ctx context.Context, previous, next store.State,
 	return err
 }
 
+// A mode change may update both the proxy preference and the active node.
+// Roll back the preference if saving the new state fails.
+func (c *Core) commitConnection(previous, next store.State) error {
+	if next.Settings.ProxyType == previous.Settings.ProxyType {
+		return c.commit(next)
+	}
+	if err := c.store.SaveConfig(next.Settings); err != nil {
+		return err
+	}
+	if err := c.commit(next); err != nil {
+		return errors.Join(err, c.store.SaveConfig(previous.Settings))
+	}
+	return nil
+}
+
 func (c *Core) restore(ctx context.Context, state store.State, before ipc.Status) error {
 	status := c.conn.Status()
-	if status.Connected == before.Connected && status.NodeRef == before.NodeRef && status.Tun == before.Tun {
+	if status.Connected == before.Connected && status.NodeRef == before.NodeRef && status.Mode == before.Mode {
 		return nil
 	}
 	ctx = context.WithoutCancel(ctx)
@@ -217,7 +251,7 @@ func (c *Core) restore(ctx context.Context, state store.State, before ipc.Status
 	if err != nil {
 		return err
 	}
-	return c.external(func() error { return c.conn.Connect(ctx, node, ref, state.Settings, before.Tun) })
+	return c.external(func() error { return c.conn.Connect(ctx, node, ref, state.Settings, before.Mode == domain.ModeTUN) })
 }
 
 func find(subs []store.Subscription, target domain.NodeRef) (domain.Node, domain.NodeRef, error) {

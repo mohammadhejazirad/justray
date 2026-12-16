@@ -5,6 +5,8 @@ import (
 	"errors"
 
 	"github.com/spf13/cobra"
+
+	"github.com/luynrs/justray/internal/domain"
 )
 
 var statusCmd = &cobra.Command{
@@ -42,10 +44,10 @@ func (a *app) status(cmd *cobra.Command, args []string) error {
 		result := statusOut{Connected: st.Connected, Error: st.Error}
 		if st.Connected {
 			n := lookup(st.NodeRef, snapshot.Nodes)
-			result.Mode, result.Node = modeWord(st.Tun), st.NodeName
+			result.Mode, result.Node = string(st.Mode), st.NodeName
 			result.Server, result.Port, result.Protocol = n.Server, n.Port, n.Protocol
 			result.Uptime = int64(st.Uptime().Seconds())
-			if !st.Tun && st.Port > 0 {
+			if st.Mode != domain.ModeTUN && st.Port > 0 {
 				result.ProxyPort = st.Port
 			}
 		} else if n := lookup(snapshot.Selected, snapshot.Nodes); n.NodeID != "" {

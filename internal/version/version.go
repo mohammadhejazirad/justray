@@ -2,7 +2,7 @@ package version
 
 import "strings"
 
-var Version = "1.9.7"
+var Version = "1.10.0"
 
 func String() string {
 	return "v" + strings.TrimPrefix(Version, "v")

@@ -20,7 +20,9 @@ type Spec struct {
 	Tun      bool
 }
 
-func (s Spec) systemProxy() bool { return !s.Tun && s.Settings.ProxyType == "system" }
+func (s Spec) systemProxy() bool {
+	return s.Settings.ConnectionMode(s.Tun) == domain.ModeSystemProxy
+}
 
 func rebuilds(x, y domain.Settings, tun bool) bool {
 	return x.LogLevel != y.LogLevel || x.Port != y.Port || x.AllowLAN != y.AllowLAN ||

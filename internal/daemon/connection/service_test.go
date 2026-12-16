@@ -68,7 +68,7 @@ func TestStopError(t *testing.T) {
 func TestSetTunFailure(t *testing.T) {
 	s := testService(t, &fakeEngine{tunErr: errors.New("tun failed")})
 	settings, _ := domain.Settings{}.Normalize()
-	if err := s.Apply(context.Background(), domain.Node{ID: "n1"}, domain.NodeRef{NodeID: "n1"}, settings, true); err == nil || s.Status().Tun {
+	if err := s.Apply(context.Background(), domain.Node{ID: "n1"}, domain.NodeRef{NodeID: "n1"}, settings, true); err == nil || s.Status().Mode == domain.ModeTUN {
 		t.Fatalf("Apply err=%v status=%+v", err, s.Status())
 	}
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/luynrs/justray/internal/daemon/subscription"
 	"github.com/luynrs/justray/internal/domain"
 	"github.com/luynrs/justray/internal/engine"
+	"github.com/luynrs/justray/internal/ipc"
 )
 
 type fakeEngine struct {
@@ -81,7 +82,7 @@ func TestConnection(t *testing.T) {
 	if err := app.SetSettings(t.Context(), app.Snapshot().Settings, invalid); err == nil || app.Snapshot().Settings.DNS != settings.DNS || fake.spec.Settings.DNS != settings.DNS {
 		t.Fatalf("invalid DNS changed active settings: %v", err)
 	}
-	if err := app.SetTun(t.Context(), true); err != nil {
+	if err := app.SetMode(t.Context(), domain.ModeTUN); err != nil {
 		t.Fatal(err)
 	}
 	state, err := app.store.Load()
@@ -94,6 +95,98 @@ func TestConnection(t *testing.T) {
 	state, err = app.store.Load()
 	if err != nil || state.Active != (domain.NodeRef{}) || app.Snapshot().Status.Connected {
 		t.Fatalf("disconnected state: %+v, %v", state, err)
+	}
+}
+
+func TestModeAndSharedProxyPort(t *testing.T) {
+	fake := &fakeEngine{}
+	app := testCore(t, fake, store.State{
+		Subscriptions: []store.Subscription{{ID: "sub", Nodes: []domain.Node{{ID: "node"}}}},
+	})
+	if st := app.Snapshot().Status; st.Mode != domain.ModeProxy || st.Port != 10808 {
+		t.Fatalf("unexpected defaults: %+v", st)
+	}
+	if err := app.SetMode(t.Context(), domain.ModeSystemProxy); err != nil {
+		t.Fatal(err)
+	}
+	if st := app.Snapshot().Status; st.Connected || fake.applies != 0 || st.Mode != domain.ModeSystemProxy {
+		t.Fatalf("idle mode change affected engine: %+v", st)
+	}
+	if err := app.Connect(t.Context(), "node", "sub", nil); err != nil {
+		t.Fatal(err)
+	}
+	initial := app.Snapshot().Status
+	if !initial.Connected || initial.Mode != domain.ModeSystemProxy || fake.spec.Settings.ProxyType != "system" || fake.spec.Tun {
+		t.Fatalf("did not use saved system proxy: %+v", initial)
+	}
+	settings := app.Snapshot().Settings
+	next := settings
+	next.Port = 23456
+	if err := app.SetSettings(t.Context(), settings, next); err != nil {
+		t.Fatal(err)
+	}
+	for _, mode := range []domain.ConnectionMode{domain.ModeProxy, domain.ModeTUN, domain.ModeSystemProxy} {
+		if err := app.SetMode(t.Context(), mode); err != nil {
+			t.Fatal(err)
+		}
+		st := app.Snapshot().Status
+		if !st.Connected || st.Mode != mode || st.Port != next.Port || st.StartedAt != initial.StartedAt || st.NodeRef != initial.NodeRef {
+			t.Fatalf("switch to %s: %+v", mode, st)
+		}
+		if fake.spec.Settings.Port != next.Port || fake.spec.Settings.ConnectionMode(fake.spec.Tun) != mode {
+			t.Fatalf("engine did not switch to %s on port %d", mode, next.Port)
+		}
+	}
+	if err := app.SetMode(t.Context(), "invalid"); err == nil || app.Snapshot().Status.Mode != domain.ModeSystemProxy {
+		t.Fatalf("invalid mode changed the connection: %v", err)
+	}
+	if err := app.Disconnect(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	state, err := app.store.Load()
+	if err != nil || state.Tun || state.Settings.ProxyType != "system" || state.Settings.Port != next.Port {
+		t.Fatalf("lost shared settings: %+v, %v", state.Settings.Connection, err)
+	}
+	restarted := testCore(t, &fakeEngine{}, state)
+	if st := restarted.Snapshot().Status; st.Mode != domain.ModeSystemProxy || st.Port != next.Port || st.Connected {
+		t.Fatalf("saved mode after restart: %+v", st)
+	}
+	if err := restarted.Connect(t.Context(), "node", "sub", new(domain.ModeProxy)); err != nil {
+		t.Fatal(err)
+	}
+	if st := restarted.Snapshot().Status; st.Mode != domain.ModeProxy || st.Port != next.Port {
+		t.Fatalf("explicit proxy selection: %+v", st)
+	}
+}
+
+func TestModeChangeRollsBackOnStateWriteFailure(t *testing.T) {
+	fake := &fakeEngine{}
+	app := testCore(t, fake, store.State{
+		Subscriptions: []store.Subscription{{ID: "sub", Nodes: []domain.Node{{ID: "node"}}}},
+	})
+	if err := app.Connect(t.Context(), "node", "sub", nil); err != nil {
+		t.Fatal(err)
+	}
+	// Force the second write to fail after the new proxy preference has been saved.
+	path := ipc.State(app.store.Dir)
+	if err := os.Rename(path, path+".bak"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(path, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.SetMode(t.Context(), domain.ModeSystemProxy); err == nil {
+		t.Fatal("expected write error")
+	}
+	if st := app.Snapshot().Status; !st.Connected || st.Mode != domain.ModeProxy || fake.spec.Settings.ProxyType != "local" {
+		t.Fatalf("failed to restore active proxy: %+v", st)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	state, err := app.store.Load()
+	if err != nil || state.Settings.ProxyType != "local" {
+		t.Fatalf("saved mode was not restored: %+v, %v", state.Settings.Connection, err)
 	}
 }
 
@@ -112,7 +205,7 @@ func TestRestore(t *testing.T) {
 	if err := app.Restore(); err != nil {
 		t.Fatal(err)
 	}
-	if status := app.Snapshot().Status; !status.Connected || status.Tun || fake.spec.Node.ID != "node" || status.Error != "insecure TLS is not supported" {
+	if status := app.Snapshot().Status; !status.Connected || status.Mode != domain.ModeProxy || fake.spec.Node.ID != "node" || status.Error != "insecure TLS is not supported" {
 		t.Fatalf("expected the saved connection and the pending TUN error, got %+v", status)
 	}
 	app.Shutdown()
@@ -227,7 +320,7 @@ func TestContextCancelled(t *testing.T) {
 	for _, fn := range []func() error{
 		func() error { return app.Connect(ctx, "n1", "sub", nil) },
 		func() error { return app.Disconnect(ctx) },
-		func() error { return app.SetTun(ctx, true) },
+		func() error { return app.SetMode(ctx, domain.ModeTUN) },
 		func() error { return app.SetSettings(ctx, app.Snapshot().Settings, settings) },
 		func() error { _, err := app.AddSubscription(ctx, "https://example.com/sub"); return err },
 	} {

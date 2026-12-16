@@ -14,6 +14,8 @@ client="./dist/linux-$arch/justray"
 
 profile=$(mktemp -d /tmp/justray-demo.XXXXXXXX)
 export XDG_CONFIG_HOME="$profile"
+# Keep GNOME proxy changes in the temporary profile when trying System Proxy.
+export GSETTINGS_BACKEND=keyfile
 cleanup() {
     "$client" stop >/dev/null 2>&1 || [ "$?" -eq 2 ] || {
         echo "Could not stop the demo daemon. Profile retained in $profile" >&2

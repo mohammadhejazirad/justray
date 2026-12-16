@@ -90,10 +90,10 @@ func Execute() int {
 
 	rootCmd.Use = filepath.Base(os.Args[0]) + " <command>"
 	rootCmd.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {
-		tun, _ := cmd.Flags().GetBool("tun")
-		proxy, _ := cmd.Flags().GetBool("proxy")
-		if tun && proxy {
-			return errors.New("cannot use both --tun and --proxy")
+		if cmd == upCmd {
+			if _, err := requestedMode(cmd); err != nil {
+				return err
+			}
 		}
 		for c := cmd; c != nil; c = c.Parent() {
 			if c.Name() == cobra.ShellCompRequestCmd || c.Name() == "completion" || c.Name() == "help" || c.Name() == "stop" || c.Name() == "version" || c.Name() == "logs" {

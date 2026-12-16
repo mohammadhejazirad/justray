@@ -32,7 +32,7 @@ func (m *Model) connect(ref domain.NodeRef) tea.Cmd {
 		return nil
 	}
 	return m.connectionAction("Connecting", m.start, func() error {
-		return m.await(m.client.Connect(m.watch, ref, nil), ref, true)
+		return m.await(m.client.Connect(m.watch, ref, nil), ref, domain.ModeTUN)
 	})
 }
 
@@ -115,19 +115,19 @@ func (m *Model) reorder(dir int) tea.Cmd {
 	return action(false, m.start, func() error { return m.client.MoveSubscription(m.watch, id, dir) })
 }
 
-func (m *Model) setTun(enable bool) tea.Cmd {
-	if m.snapshot.Settings.Port == 0 {
+func (m *Model) setMode(mode domain.ConnectionMode) tea.Cmd {
+	if !m.live || mode == m.snapshot.Status.Mode {
 		return nil
 	}
 	ref := m.snapshot.Status.NodeRef
 	return m.connectionAction("Switching mode", m.start, func() error {
-		return m.await(m.client.SetTun(m.watch, enable), ref, enable)
+		return m.await(m.client.SetMode(m.watch, mode), ref, mode)
 	})
 }
 
-func (m *Model) await(err error, ref domain.NodeRef, tun bool) error {
+func (m *Model) await(err error, ref domain.NodeRef, mode domain.ConnectionMode) error {
 	if errors.Is(err, ipc.ErrElevate) {
-		_, err = m.client.AwaitConnection(m.watch, ref, &tun)
+		_, err = m.client.AwaitConnection(m.watch, ref, &mode)
 	}
 	return err
 }

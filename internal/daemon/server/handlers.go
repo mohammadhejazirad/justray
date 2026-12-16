@@ -90,14 +90,14 @@ func (s *Server) dispatch(ctx context.Context, req ipc.Request) (any, error) {
 	case "Probe":
 		return nil, s.core.Probe(ctx, a.SubscriptionID, a.NodeID)
 	case "Connect":
-		return nil, s.core.Connect(ctx, a.NodeID, a.SubscriptionID, a.Tun)
+		return nil, s.core.Connect(ctx, a.NodeID, a.SubscriptionID, a.Mode)
 	case "Disconnect":
 		return nil, s.core.Disconnect(ctx)
-	case "SetTun":
-		if a.Tun == nil {
-			return nil, errors.New("missing TUN mode")
+	case "SetMode":
+		if a.Mode == nil {
+			return nil, errors.New("missing connection mode")
 		}
-		return nil, s.core.SetTun(ctx, *a.Tun)
+		return nil, s.core.SetMode(ctx, *a.Mode)
 	case "SetSettings":
 		return nil, s.core.SetSettings(ctx, a.PreviousSettings, a.Settings)
 	case "SetCollapsed":

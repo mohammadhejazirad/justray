@@ -11,21 +11,52 @@ import (
 
 	"github.com/luynrs/justray/internal/client/tui/style"
 	"github.com/luynrs/justray/internal/client/tui/tree"
+	"github.com/luynrs/justray/internal/domain"
 )
 
-func modeLabels(w int) (proxy, tun string) {
-	proxy, tun = " Proxy ", "  TUN  "
-	if w < lipgloss.Width(style.Title())+2+style.SegmentWidth(proxy)+style.SegmentWidth(tun) {
-		return "Proxy", "TUN"
+var connectionModes = [...]domain.ConnectionMode{domain.ModeProxy, domain.ModeSystemProxy, domain.ModeTUN}
+
+func adjacentMode(current domain.ConnectionMode, step int) domain.ConnectionMode {
+	for i, mode := range connectionModes {
+		if mode == current {
+			return connectionModes[(i+step+len(connectionModes))%len(connectionModes)]
+		}
 	}
-	return proxy, tun
+	return domain.ModeProxy
 }
 
-func modeAt(x, w int) (tun, ok bool) {
-	proxy, tunnel := modeLabels(w)
-	split := w - style.SegmentWidth(tunnel)
-	start := split - style.SegmentWidth(proxy)
-	return x >= split, start >= 0 && x >= start && x < w
+func modeLabels(width int) ([len(connectionModes)]string, int) {
+	var labels [len(connectionModes)]string
+	total := 0
+	for i, mode := range connectionModes {
+		labels[i] = mode.Label()
+		total += style.SegmentWidth(labels[i])
+	}
+	if width < total {
+		total -= lipgloss.Width(labels[1]) - lipgloss.Width("System")
+		labels[1] = "System"
+	} else if width >= lipgloss.Width(style.Title())+2+total+2*len(labels) {
+		for i, label := range labels {
+			labels[i] = " " + label + " "
+			total += 2
+		}
+	}
+	return labels, total
+}
+
+func modeAt(x, w int) (domain.ConnectionMode, bool) {
+	labels, total := modeLabels(w)
+	start := w - total
+	if start < 0 || x < start || x >= w {
+		return "", false
+	}
+	for i, label := range labels {
+		start += style.SegmentWidth(label)
+		if x < start {
+			return connectionModes[i], true
+		}
+	}
+	return "", false
 }
 
 func (m *Model) View() tea.View {
@@ -77,14 +108,15 @@ func (m *Model) title() string {
 	if m.dialog != nil {
 		return style.Clip(style.Flush(left, m.dialog.TabBar(), m.w), m.w)
 	}
-	proxy, tun := modeLabels(m.w)
-	right := m.terminal.Segment(proxy, !m.snapshot.Status.Tun) + m.terminal.Segment(tun, m.snapshot.Status.Tun)
-	room := m.w - lipgloss.Width(right)
+	labels, modeWidth := modeLabels(m.w)
+	room := m.w - modeWidth
+	active := cmp.Or(m.snapshot.Status.Mode, domain.ModeProxy)
 	if room < 0 {
-		if m.snapshot.Status.Tun {
-			return style.Clip(m.terminal.Segment(tun, true), m.w)
-		}
-		return style.Clip(m.terminal.Segment(proxy, true), m.w)
+		return style.Clip(m.terminal.Segment(active.Label(), true), m.w)
+	}
+	var right string
+	for i, label := range labels {
+		right += m.terminal.Segment(label, active == connectionModes[i])
 	}
 	if room < lipgloss.Width(style.Brand())+2 {
 		return strings.Repeat(" ", room) + right
@@ -162,7 +194,7 @@ func (m *Model) statusLine(width int) string {
 		}
 		name := m.terminal.Sanitize(st.NodeName, m.emoji())
 		suffix := sep + style.Uptime(st.Uptime())
-		if !st.Tun && st.Port > 0 {
+		if st.Mode != domain.ModeTUN && st.Port > 0 {
 			port := sep + style.Gray.Render(fmt.Sprintf("port %d", st.Port))
 			if lipgloss.Width(prefix+name+suffix+port) <= width {
 				suffix += port

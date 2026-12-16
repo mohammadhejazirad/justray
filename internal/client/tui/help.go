@@ -21,7 +21,7 @@ func (m *Model) helpAt(click tea.MouseClickMsg) bool {
 func (m *Model) shortcuts(width int) string {
 	keys := [][2]string{
 		{m.terminal.Enter(), "Connect / switch"}, {disconnectKey, "Disconnect (any row)"}, {"c", "Reconnect last"},
-		{"f", "Find active node"}, {"m", "Proxy / TUN"}, {"t/T", "Ping one/all"}, {"r/R", "Refresh one/all"},
+		{"f", "Find active node"}, {"m/M", "Next/previous mode"}, {"p", "Edit proxy port"}, {"t/T", "Ping one/all"}, {"r/R", "Refresh one/all"},
 		{m.terminal.Move(), "Move"}, {m.terminal.Fold(), "Fold / expand"}, {"/", "Filter"}, {"esc", "Clear filter"},
 		{"a/d", "Add / delete"}, {"o", "Settings"}, {"q", "Leave TUI"},
 	}

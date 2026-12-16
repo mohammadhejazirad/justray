@@ -120,7 +120,7 @@ func (s *Service) apply(ctx context.Context, n domain.Node, ref domain.NodeRef, 
 	if resetStarted || started.IsZero() {
 		started = time.Now()
 	}
-	s.status.Store(&ipc.Status{Connected: true, NodeRef: ref, NodeName: n.Name, StartedAt: started, Tun: tun, Port: settings.Port})
+	s.status.Store(&ipc.Status{Connected: true, NodeRef: ref, NodeName: n.Name, StartedAt: started, Mode: settings.ConnectionMode(tun), Port: settings.Port})
 	if previous.NodeRef != ref || resetStarted {
 		log.Info("connected to ", n.Name, " (", outbound.ProtocolName(n), ", ", domain.ServerAddress(n.Server, n.Port), ")")
 	}

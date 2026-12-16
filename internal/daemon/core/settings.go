@@ -43,7 +43,7 @@ func (c *Core) SetSettings(ctx context.Context, expected, settings domain.Settin
 			if err != nil {
 				return err
 			}
-			err = c.external(func() error { return c.conn.Apply(ctx, node, status.NodeRef, settings, status.Tun) })
+			err = c.external(func() error { return c.conn.Apply(ctx, node, status.NodeRef, settings, status.Mode == domain.ModeTUN) })
 		}
 		if err == nil {
 			if settings.Autostart != previous.Settings.Autostart {
@@ -71,7 +71,7 @@ func (c *Core) SetSettings(ctx context.Context, expected, settings domain.Settin
 		if err != nil {
 			if status.Connected {
 				if rollbackErr := c.external(func() error {
-					return c.conn.Apply(context.WithoutCancel(ctx), node, status.NodeRef, previous.Settings, status.Tun)
+					return c.conn.Apply(context.WithoutCancel(ctx), node, status.NodeRef, previous.Settings, status.Mode == domain.ModeTUN)
 				}); rollbackErr != nil {
 					log.Error("cannot restore settings: ", rollbackErr)
 					err = fmt.Errorf("%w; cannot restore settings: %w", err, rollbackErr)

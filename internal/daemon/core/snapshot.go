@@ -86,7 +86,7 @@ func (c *Core) status(state store.State) ipc.Status {
 	}
 	if !status.Connected {
 		status.Port = state.Settings.Port
-		status.Tun = state.Tun
+		status.Mode = state.Settings.ConnectionMode(state.Tun)
 	}
 	return status
 }

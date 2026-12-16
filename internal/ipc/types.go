@@ -31,7 +31,7 @@ type Arguments struct {
 	SubscriptionID   string
 	URL              string
 	Direction        int
-	Tun              *bool
+	Mode             *domain.ConnectionMode
 	Settings         domain.Settings
 	PreviousSettings domain.Settings
 	Collapsed        *bool // nil toggles the current state
@@ -151,7 +151,7 @@ type Status struct {
 	NodeName  string
 	StartedAt time.Time
 	Port      int
-	Tun       bool
+	Mode      domain.ConnectionMode
 }
 
 func (s Status) Uptime() time.Duration {
