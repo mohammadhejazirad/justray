@@ -3,8 +3,8 @@
 $ErrorActionPreference = "Stop"
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 
-$repo = "https://github.com/luynrs/justray"
-$version = if ($env:JUSTRAY_VERSION) { $env:JUSTRAY_VERSION } else { "latest" }
+$repo = "https://github.com/mohammadhejazirad/justray"
+$requested = if ($env:JUSTRAY_VERSION) { $env:JUSTRAY_VERSION -replace '^v', '' } else { "latest" }
 $dir = if ($env:JUSTRAY_DIRECTORY) {
 	$env:JUSTRAY_DIRECTORY
 } else {
@@ -25,10 +25,12 @@ $arch = switch ($nativeArch) {
 	default { throw "Unsupported architecture: $nativeArch" }
 }
 
-$base = if ($version -eq "latest") {
+$base = if ($requested -eq "latest") {
 	"$repo/releases/latest/download"
+} elseif ($requested -match '^[0-9]+\.[0-9]+\.[0-9]+$') {
+	"$repo/releases/download/v$requested"
 } else {
-	"$repo/releases/download/$version"
+	throw "Expected a release such as v1.10.0"
 }
 
 if ($PSVersionTable.PSVersion.Major -lt 6) {
@@ -48,37 +50,26 @@ function download($uri, $out) {
 	}
 }
 
-function launch {
-	$ErrorActionPreference = "Continue"
-	Start-Process "$dir\justrayd.exe" -WindowStyle Hidden -ErrorAction Stop
-	$timer = [Diagnostics.Stopwatch]::StartNew()
-	do {
-		$status = & "$dir\justray.exe" status --json 2>$null
-		if ($status) { return }
-		if ($timer.Elapsed.TotalSeconds -ge 30) { throw "Failed to restore daemon" }
-		Start-Sleep -Milliseconds 250
-	} while ($true)
-}
-
 $dir = (New-Item -ItemType Directory -Force -Path $dir).FullName
 $tmp = Join-Path $dir (".justray." + [guid]::NewGuid().ToString("N"))
-$restart = $false
+$keepBackup = $false
 $binaries = "justrayd.exe", "justray.exe", "jray.exe"
 
 New-Item -ItemType Directory -Path $tmp | Out-Null
 
 try {
-	Write-Host "Fetching..."
+	Write-Host "Checking releases from $repo..."
 
 	$checksums = Join-Path $tmp "checksums.txt"
 	download "$base/checksums.txt" $checksums
 
-	$pattern = "^([0-9A-Fa-f]{64})\s+\*?(justray-([^/\\\s]+)-windows-$arch\.zip)$"
+	$pattern = "^([0-9A-Fa-f]{64})\s+\*?(justray-([0-9]+\.[0-9]+\.[0-9]+)-windows-$arch\.zip)$"
 	$releases = @(Select-String -LiteralPath $checksums -Pattern $pattern)
 	if ($releases.Count -ne 1) {
 		throw "Expected exactly one release for windows/$arch"
 	}
 	$hash, $archive, $version = $releases[0].Matches[0].Groups[1..3].Value
+	if ($requested -ne "latest" -and $requested -ne $version) { throw "Release version mismatch" }
 	$base = "$repo/releases/download/v$version"
 	Write-Host "Found v$version for windows/$arch"
 
@@ -107,33 +98,44 @@ try {
 		}
 	}
 
-	& "$out\justray.exe" stop > $null
-	switch ($LASTEXITCODE) {
-		0 { $restart = $true }
-		2 {}
-		default { throw "Failed to stop daemon" }
-	}
-
 	Write-Host "Installing..."
 	$old = Join-Path $tmp "old"
 	New-Item -ItemType Directory -Path $old | Out-Null
-	foreach ($exe in $binaries) {
-		if (Test-Path -LiteralPath "$dir\$exe") {
-			Move-Item -LiteralPath "$dir\$exe" -Destination "$old\$exe"
+	$installed = @()
+	try {
+		foreach ($exe in $binaries) {
+			if (Test-Path -LiteralPath "$dir\$exe") {
+				Move-Item -LiteralPath "$dir\$exe" -Destination "$old\$exe"
+			}
+			Move-Item -LiteralPath "$out\$exe" -Destination "$dir\$exe"
+			$installed += $exe
 		}
-		Move-Item -LiteralPath "$out\$exe" -Destination "$dir\$exe"
+	} catch {
+		$keepBackup = $true
+		Write-Warning "Could not replace the binaries. Restoring from $old"
+		foreach ($exe in $installed) {
+			Remove-Item -LiteralPath "$dir\$exe" -Force
+		}
+		foreach ($exe in $binaries) {
+			if (Test-Path -LiteralPath "$old\$exe") {
+				Move-Item -LiteralPath "$old\$exe" -Destination "$dir\$exe"
+			}
+		}
+		$keepBackup = $false
+		throw
 	}
 	foreach ($scope in "User", "Process") {
 		$currentPath = [string][Environment]::GetEnvironmentVariable("Path", $scope)
 		if (($currentPath -split ";") -notcontains $dir) {
-			[Environment]::SetEnvironmentVariable("Path", "$($currentPath.TrimEnd(";"));$dir".TrimStart(";"), $scope)
+			[Environment]::SetEnvironmentVariable("Path", "$dir;$currentPath".TrimEnd(";"), $scope)
 		}
 	}
 
-	if ($restart) { launch }
-	Write-Host "Successfully installed to $dir"
+	Write-Host "Installed JustRay v$version in $dir. Reopen JustRay to use the new version."
 	Write-Host "`nRun justray or jray in a new terminal window."
 }
 finally {
-	Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
+	if (-not $keepBackup) {
+		Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
+	}
 }

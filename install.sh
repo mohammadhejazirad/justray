@@ -2,8 +2,8 @@
 
 set -efu
 
-repo="https://github.com/luynrs/justray"
-version="${JUSTRAY_VERSION:-latest}"
+repo="https://github.com/mohammadhejazirad/justray"
+requested="${JUSTRAY_VERSION:-latest}"
 
 log() {
 	printf '%s\n' "$1"
@@ -26,9 +26,13 @@ case "$(uname -m)" in
 	*) fail "Unsupported arch: $(uname -m)" ;;
 esac
 
-case "$version" in
+case "$requested" in
 	latest) base="$repo/releases/latest/download" ;;
-	*) base="$repo/releases/download/$version" ;;
+	*)
+		requested=${requested#v}
+		printf '%s\n' "$requested" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || fail "Expected a release such as v1.10.0"
+		base="$repo/releases/download/v$requested"
+		;;
 esac
 
 dir="${JUSTRAY_DIRECTORY:-$HOME/.local/bin}"
@@ -50,35 +54,36 @@ mkdir -p "$dir" 2>/dev/null || fail "Cannot create directory $dir"
 dir=$(cd "$dir" && pwd -P)
 
 tmp=$(mktemp -d "$dir/.justray.XXXXXXXX") || fail "Cannot create temporary directory in $dir"
-restart=0
 binaries="justrayd justray jray"
-
-launch() {
-	nohup "$dir/justrayd" >/dev/null 2>&1 </dev/null &
-	deadline=$(($(date +%s) + 30))
-	until [ -n "$("$dir/justray" status --json 2>/dev/null)" ]; do
-		[ "$(date +%s)" -lt "$deadline" ] || return 1
-		sleep 1
-	done
-}
+installed=""
 
 cleanup() {
+	for binary in $installed; do
+		if [ -e "$tmp/old/$binary" ] || [ -L "$tmp/old/$binary" ]; then
+			mv -f "$tmp/old/$binary" "$dir/$binary" || {
+				log "Restore the backup from $tmp/old"
+				return
+			}
+		else
+			rm -f "$dir/$binary"
+		fi
+	done
 	rm -rf "$tmp"
 }
 
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 
-log "Fetching..."
+log "Checking releases from $repo..."
 
 checksums="$tmp/checksums.txt"
-curl -fsSL --retry 3 "$base/checksums.txt" -o "$checksums" 2>/dev/null || fail "Failed to fetch release metadata"
+curl -fsSL --retry 3 --proto '=https' "$base/checksums.txt" -o "$checksums" || fail "Failed to fetch release metadata"
 
 line=$(
 	awk -v platform="${os}-${arch}" '
 		length($1) == 64 && $1 ~ /^[[:xdigit:]]+$/ {
 			sub(/^\*/, "", $2)
-			if ($2 ~ ("^justray-[^/[:space:]]+-" platform "\\.tar\\.gz$")) print tolower($1), $2
+			if ($2 ~ ("^justray-[0-9]+[.][0-9]+[.][0-9]+-" platform "[.]tar[.]gz$")) print tolower($1), $2
 		}
 	' "$checksums"
 )
@@ -92,11 +97,12 @@ archive="$2"
 
 version=${archive#justray-}
 version=${version%-"$os-$arch.tar.gz"}
+[ "$requested" = latest ] || [ "$requested" = "$version" ] || fail "Release version mismatch"
 base="$repo/releases/download/v$version"
 log "Found v$version for ${os}/${arch}"
 
 log "Downloading..."
-curl -fsSL --retry 3 "$base/$archive" -o "$tmp/$archive" || fail "Failed to download $archive"
+curl -fsSL --retry 3 --proto '=https' "$base/$archive" -o "$tmp/$archive" || fail "Failed to download $archive"
 
 if command -v sha256sum >/dev/null 2>&1; then
 	actual=$(sha256sum < "$tmp/$archive" | awk '{print $1}')
@@ -109,35 +115,38 @@ fi
 [ "$actual" = "$expected" ] || fail "Checksum mismatch"
 
 mkdir -p "$tmp/out"
-tar -xzf "$tmp/$archive" -C "$tmp/out" 2>/dev/null || fail "Failed to extract archive"
+tar -xzf "$tmp/$archive" -C "$tmp/out" justray justrayd || fail "Failed to extract archive"
 
 for binary in justray justrayd; do
-	[ -f "$tmp/out/$binary" ] || fail "Archive is missing $binary"
+	[ -f "$tmp/out/$binary" ] && [ ! -L "$tmp/out/$binary" ] || fail "Invalid or missing $binary"
 done
 chmod 755 "$tmp/out/justray" "$tmp/out/justrayd"
 ln -sf justray "$tmp/out/jray"
 
+if cmp -s "$tmp/out/justray" "$dir/justray" && cmp -s "$tmp/out/justrayd" "$dir/justrayd" &&
+	[ -x "$dir/justray" ] && [ -x "$dir/justrayd" ] && [ "$(readlink "$dir/jray" 2>/dev/null)" = justray ]; then
+	log "JustRay v$version is already installed in $dir"
+	exit 0
+fi
+
+# Keep a rollback copy next to the destination. Never stop a running proxy
+# during a download or overwrite the executable that is currently running.
+mkdir "$tmp/old"
 for binary in $binaries; do
 	[ ! -d "$dir/$binary" ] || fail "$dir/$binary is a directory"
+	if [ -e "$dir/$binary" ] || [ -L "$dir/$binary" ]; then
+		cp -pP "$dir/$binary" "$tmp/old/$binary"
+	fi
 done
-
-if "$tmp/out/justray" stop >/dev/null; then
-	restart=1
-else
-	[ "$?" -eq 2 ] || fail "Failed to stop daemon"
-fi
 
 log "Installing..."
-
 for binary in $binaries; do
+	installed="$binary $installed"
 	mv -f "$tmp/out/$binary" "$dir/$binary" || fail "Failed to install $binary"
 done
+installed=""
 
-if [ "$restart" -eq 1 ]; then
-	launch || fail "Failed to restore daemon"
-fi
-
-log "Successfully installed to $dir"
+log "Installed JustRay v$version in $dir. Reopen JustRay to use the new version."
 
 case ":$PATH:" in
 	*":$dir:"*)
