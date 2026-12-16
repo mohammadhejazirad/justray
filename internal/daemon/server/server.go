@@ -1,0 +1,140 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"net"
+	"os"
+	"sync"
+	"syscall"
+	"time"
+
+	"github.com/luynrs/justray/internal/daemon/core"
+	"github.com/luynrs/justray/internal/ipc"
+	"github.com/luynrs/justray/internal/platform/elevate"
+	"github.com/luynrs/justray/internal/platform/lock"
+)
+
+type Server struct {
+	core *core.Core
+
+	ctx        context.Context
+	cancel     context.CancelFunc
+	slots      chan struct{}
+	watchSlots chan struct{}
+	started    chan struct{}
+	done       chan struct{}
+	stop       chan struct{}
+}
+
+var ErrRunning = errors.New("another justrayd is already listening")
+
+func New(ctx context.Context, app *core.Core) *Server {
+	ctx, cancel := context.WithCancel(ctx)
+	return &Server{
+		core: app, ctx: ctx, cancel: cancel,
+		slots: make(chan struct{}, 32), watchSlots: make(chan struct{}, 64),
+		started: make(chan struct{}), done: make(chan struct{}), stop: make(chan struct{}, 1),
+	}
+}
+
+func Listen(socket string) (net.Listener, func(), error) {
+	ctx, cancel := context.WithTimeout(context.Background(), ipc.Timeout)
+	defer cancel()
+	reservation, err := elevate.TakeReservation(socket + ".elevation.lock")
+	if err != nil {
+		return nil, nil, err
+	}
+	if reservation != nil {
+		defer lock.Close(reservation)
+	}
+	reserve := reservation == nil && elevate.Needed(syscall.EPERM)
+	acquire := func() (*os.File, error) {
+		if reserve {
+			release, err := lock.File(socket + ".elevation.lock")
+			if err != nil {
+				return nil, err
+			}
+			defer release()
+		}
+		return lock.Acquire(socket + ".lock")
+	}
+	file, err := acquire()
+	for client := ipc.New(socket); errors.Is(err, lock.ErrLocked); {
+		pingErr := client.Ping(ctx)
+		if pingErr == nil || errors.Is(pingErr, ipc.ErrVersion) {
+			return nil, nil, ErrRunning
+		}
+		select {
+		case <-ctx.Done():
+			return nil, nil, ctx.Err()
+		case <-time.After(ipc.Poll):
+			file, err = acquire()
+		}
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	unlock := func() { lock.Close(file) }
+	if conn, err := net.DialTimeout("unix", socket, ipc.Check); err == nil {
+		_ = conn.Close()
+		unlock()
+		return nil, nil, ErrRunning
+	}
+
+	_ = os.Remove(socket)
+	listener, err := net.Listen("unix", socket)
+	if err != nil {
+		unlock()
+		return nil, nil, err
+	}
+	if err := errors.Join(os.Chmod(socket, 0o600), ipc.Chown(socket, nil), ipc.Chown(file.Name(), file)); err != nil {
+		_ = listener.Close()
+		unlock()
+		return nil, nil, err
+	}
+	return listener, unlock, nil
+}
+
+func (s *Server) Serve(listener net.Listener) error {
+	close(s.started)
+	var handlers sync.WaitGroup
+	stop := context.AfterFunc(s.ctx, func() { _ = listener.Close() })
+	defer func() {
+		if stop() {
+			_ = listener.Close()
+		}
+		s.cancel()
+		handlers.Wait()
+		close(s.done)
+	}()
+
+	for {
+		conn, err := listener.Accept()
+		if err != nil {
+			if s.ctx.Err() != nil {
+				return nil
+			}
+			return err
+		}
+		select {
+		case s.slots <- struct{}{}:
+		case <-s.ctx.Done():
+			_ = conn.Close()
+			return nil
+		}
+
+		handlers.Go(func() { s.handle(conn) })
+	}
+}
+
+func (s *Server) Shutdown() {
+	s.cancel()
+	select {
+	case <-s.started:
+		<-s.done
+	default:
+	}
+}
+
+func (s *Server) ShutdownRequested() <-chan struct{} { return s.stop }

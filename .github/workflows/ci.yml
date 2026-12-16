@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      lint-only: { type: boolean }
+
+permissions: { contents: read }
+
+env:
+  GOFLAGS: -trimpath -tags=with_quic,with_utls,with_gvisor,with_xhttp,with_awg,badlinkname
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - uses: golangci/golangci-lint-action@v9
+        with: { version: v2.16.0 }
+      - uses: goreleaser/goreleaser-action@v7
+        with: { args: check }
+
+  test:
+    if: ${{ !inputs.lint-only }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - run: |
+          if [ "$RUNNER_OS" = Linux ]; then export GOFLAGS="$GOFLAGS -race" GORACE=atexit_sleep_ms=0; fi
+          go test -count=1 -vet=all ./...
+      - run: go build ./cmd/...
+      - if: runner.os == 'Linux'
+        run: CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build ./cmd/...

@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: { contents: read }
+
+concurrency: { group: release, queue: max }
+
+jobs:
+  lint:
+    uses: ./.github/workflows/ci.yml
+    with: { lint-only: true }
+
+  release:
+    needs: lint
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - name: Verify
+        run: |
+          version=$(awk -F '"' '/^var Version = / { print $2 }' internal/version/version.go)
+          test -n "$version" && test "$GITHUB_REF_NAME" = "v$version"
+      - name: Test
+        env:
+          GOFLAGS: -trimpath -tags=with_quic,with_utls,with_gvisor,with_xhttp,with_awg,badlinkname -race
+          GORACE: atexit_sleep_ms=0
+        run: go test -count=1 -vet=all ./...
+      - uses: goreleaser/goreleaser-action@v7
+        with: { args: release --clean }
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOMEBREW_TOKEN: ${{ secrets.HOMEBREW_TOKEN }}
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          AUR_KEY: ${{ secrets.AUR_KEY }}
