@@ -3,9 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/luynrs/justray/commits/main"><img alt="Последний коммит" src="https://img.shields.io/github/last-commit/luynrs/justray?style=for-the-badge&logo=github&logoColor=white&labelColor=1e1e2e&color=cba6f7"></a>
   <img alt="Платформы" src="https://img.shields.io/badge/platform-linux%20%7C%20macOS%20%7C%20windows-cba6f7?style=for-the-badge&logo=linux&logoColor=white&labelColor=1e1e2e">
-  <a href="https://github.com/luynrs/justray/releases"><img alt="Версия" src="https://img.shields.io/github/v/release/luynrs/justray?style=for-the-badge&logo=git&logoColor=white&labelColor=1e1e2e&color=cba6f7"></a>
 </p>
 
 <p align="center">
@@ -30,6 +28,8 @@
 - **Кроссплатформенный:** работает в современных терминалах на Linux, macOS 13+ и Windows 1803+
 
 ### Установка
+
+[Скачать эту версию](https://github.com/mohammadhejazirad/justray/releases/latest). Команды ниже устанавливают исходную версию JustRay.
 
 Через пакетный менеджер:
 
@@ -97,7 +97,7 @@ nix run github:luynrs/justray
 
 #### Подключение
 
-- `justray up [<node> | --regex <node>] [--tun | --proxy]`: запустить демон и подключиться
+- `justray up [<node> | --regex <node>] [--proxy | --system-proxy | --tun]`: запустить демон и подключиться
 - `justray down`: отключиться
 - `justray stop`: остановить демон
 - `justray probe [sub | id | name]`: измерить пинг
@@ -128,7 +128,8 @@ nix run github:luynrs/justray
 | `f`            | Найти активную ноду        | `Esc`         | Сбросить фильтр |
 | `Home` / `End` | В начало / конец списка    | `/`           | Фильтровать ноды       |
 | `t` / `T`      | Проверить задержку выбранной / всех нод | `r` / `R` | Обновить выбранную / все подписки |
-| `m`            | Переключить режим (PROXY / TUN) | `?`      | Показать справку       |
+| `m` / `M` | Следующий / предыдущий режим (Proxy, System Proxy, TUN) | `p` | Общий порт прокси (по умолчанию 10808) |
+| `?` | Показать справку | | |
 | `a`            | Добавить подписку / ноду   | `d`           | Удалить подписку       |
 | `o`            | Открыть настройки          | `Tab`         | Переключить вкладку настроек |
 | `Esc`          | Сохранить настройки / отменить ввод | `q`, `Ctrl+C` | Выйти из TUI   |

@@ -16,11 +16,17 @@ sh build.sh linux amd64
 
 On Linux, use `go test -race -count=1 -vet=all ./...` for the concurrency checks. Run `gofmt` on edited Go files and `git diff --check` before handing off changes. See [CONTRIBUTING.md](CONTRIBUTING.md) for linting and contribution conventions.
 
-Use `sh build.sh windows amd64` to cross-compile from Linux. Use `sh build.sh --archive all all` to package both amd64 and arm64 targets. Verify checksums with `(cd dist && sha256sum -c *.sha256)`. Each target directory under `dist/` contains a matching client and daemon. Keep build artifacts out of Git.
+Use `sh build.sh windows amd64` to cross-compile from Linux. Use `sh build.sh macos arm64` for Apple silicon or `sh build.sh --archive all all` to package Linux, Windows and macOS for amd64 and arm64. Verify checksums with `(cd dist && sha256sum -c *.sha256)`. Each target directory under `dist/` contains a matching client and daemon. Keep build artifacts out of Git.
 
 ## Repository history
 
-The personal `main` branch starts with an import of [luynrs/justray at 00ffa0a](https://github.com/luynrs/justray/commit/00ffa0ab18d8cd9bc75cc5c00c7246be169a0add). The Go module path still matches the source project. In the original local checkout, `origin` points to the personal repository and `upstream` is fetch-only. Compare new upstream changes against `upstream-base` before applying selected commits. These extra local refs are absent in fresh clones. The inherited GoReleaser configuration targets upstream registries, so its release workflow only runs in the original repository.
+The personal `main` branch starts with an import of [luynrs/justray at 00ffa0a](https://github.com/luynrs/justray/commit/00ffa0ab18d8cd9bc75cc5c00c7246be169a0add). The Go module path still matches the source project. In the original local checkout, `origin` points to the personal repository and `upstream` is fetch-only. Compare new upstream changes against `upstream-base` before applying selected commits. These extra local refs are absent in fresh clones.
+
+## Releases
+
+Each push to `main` runs the reusable CI checks before publishing to [GitHub Releases](https://github.com/mohammadhejazirad/justray/releases). The release job creates a single version tag on the triggering commit. `scripts/release-tag.sh` uses the stable version in `internal/version/version.go` as a minimum, increments the most recent reachable patch version and reuses an existing release tag on retries. GoReleaser injects the release version into both executables. Keep upstream tags out of the personal remote.
+
+Use `goreleaser check` and test packaging in a disposable full clone with a local tag and `goreleaser release --clean --skip=publish`. This cleans `dist/`. Expect two Windows ZIP files, four Linux/macOS tarballs, four Linux packages and `checksums.txt`. Run `(cd dist && sha256sum -c checksums.txt)`. Publishing uses GitHub's built-in token without external package registries.
 
 ## Where to make changes
 
@@ -35,6 +41,8 @@ The personal `main` branch starts with an import of [luynrs/justray at 00ffa0a](
 | Settings and persistence | `internal/domain/settings.go`, `internal/daemon/store`, `internal/platform` |
 
 The client sends IPC requests from Bubble Tea commands. The daemon publishes connection state through `Watch`. Keep UI updates in the model's update loop and use the full node reference, including its subscription ID. The cursor and active node can be different. The daemon retains the last selected reference after a disconnect.
+
+The three connection modes derive from the existing `state.json` field `tun` and `config.json` field `connection.proxy_type`. Keep these separate from `routing.mode`. Verify `m` and `Shift+M`, clicks on all three segments, `p` to change the shared port, blank input to restore 10808, and rollback after errors. Test OS proxy changes in an isolated profile with a disposable settings backend. On Linux, isolate GNOME with `GSETTINGS_BACKEND=keyfile` and `XDG_CONFIG_HOME` and keep KDE tools off the test daemon's PATH. Use a fake engine for TUN tests that would otherwise change system routes.
 
 Handle new list shortcuts after modal, settings and filter input. Update the footer, the `?` overlay, relevant README tables and tests together. Preserve the ASCII fallback and size text by terminal cell width. If changing a layout, check its mouse hit targets as well.
 

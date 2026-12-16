@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  A personal build of <a href="https://github.com/luynrs/justray/tree/00ffa0ab18d8cd9bc75cc5c00c7246be169a0add">JustRay</a> with dedicated connection keys and a compact terminal interface
+  A personal build of <a href="https://github.com/luynrs/justray/tree/00ffa0ab18d8cd9bc75cc5c00c7246be169a0add">JustRay</a> with Proxy, System Proxy and TUN modes, an editable port and dedicated connection keys
 </p>
 
 <p align="center">
@@ -27,13 +27,24 @@
 - **Rule-based routing:** rules for apps, domains, wildcard patterns and GeoIP/GeoSite
 - **Cross-platform:** runs in modern terminals on Linux, macOS 13+, and Windows 1803+
 
+### Download a release
+
+Sign in to GitHub and open [Releases](https://github.com/mohammadhejazirad/justray/releases/latest). Choose amd64 for Intel or AMD machines and arm64 for Apple silicon or other ARM64 devices. Each archive contains both `justray` and `justrayd`. Keep them together and replace both when upgrading.
+
+After the tests pass on each push to `main`, GitHub Actions publishes Windows ZIP files, macOS and Linux tarballs, Debian and RPM packages, and `checksums.txt`. You can also download the Linux amd64 package with an authenticated GitHub CLI.
+
+```sh
+gh release download --repo mohammadhejazirad/justray --pattern '*-linux-amd64.tar.gz' --pattern checksums.txt
+sha256sum --check --ignore-missing checksums.txt
+```
+
 ### Try this checkout
 
 Use Go 1.27.3 or newer. On Linux, run `sh scripts/demo.sh` to build both binaries and open a temporary profile with two example nodes. Press `↓`, `Enter`, `↓`, then `x` to try disconnecting from another row. The demo uses local proxy port 28080 and dummy SOCKS endpoints. It exercises the UI and daemon without providing internet access. Quitting the demo stops its daemon and removes its profile.
 
-### Build Linux and Windows binaries
+### Build Linux, Windows and macOS binaries
 
-Run [build.sh](build.sh) with a POSIX shell from the repository root. You can build both targets on Linux. For Windows hosts, use Git Bash with Go installed or run the script in WSL.
+Run [build.sh](build.sh) with a POSIX shell from the repository root. You can build all three targets on Linux. For Windows hosts, use Git Bash with Go installed or run the script in WSL.
 
 | Command | Output |
 | --- | --- |
@@ -41,11 +52,12 @@ Run [build.sh](build.sh) with a POSIX shell from the repository root. You can bu
 | `sh build.sh linux` | `dist/linux-amd64/justray` and `justrayd` |
 | `sh build.sh windows` | `dist/windows-amd64/justray.exe` and `justrayd.exe` |
 | `sh build.sh linux arm64` | Linux for ARM64 |
-| `sh build.sh --archive all all` | Both platforms for amd64 and arm64, including archives and checksums |
+| `sh build.sh macos arm64` | macOS on Apple silicon in `dist/macos-arm64/` |
+| `sh build.sh --archive all all` | All three platforms for amd64 and arm64, including archives and checksums |
 
 Keep both executables in the same directory. To use your regular profile, start `./dist/linux-amd64/justray` on Linux or `.\dist\windows-amd64\justray.exe` in Windows PowerShell. Substitute `arm64` for ARM machines.
 
-The optional `--archive` flag needs `sha256sum`, plus `tar` and `gzip` for Linux packages or `zip` for Windows packages. Each archive under `dist/` includes the client, the daemon and the license. Verify generated archives with `(cd dist && sha256sum -c *.sha256)`. Run `sh build.sh --help` for all options.
+The optional `--archive` flag needs `sha256sum`, plus `tar` and `gzip` for Linux and macOS packages or `zip` for Windows packages. Each archive under `dist/` includes the client, the daemon and the license. Verify generated archives with `(cd dist && sha256sum -c *.sha256)`. Run `sh build.sh --help` for all options.
 
 See the [agent guide](AGENTS.md) for the code map and test commands.
 
@@ -119,9 +131,21 @@ Press **`x`** anywhere in the main list to disconnect, even if a filter hides th
 
 If you install JustRay via a package manager (except winget) or a script, you can also use the short alias `jray` for `justray`.
 
-#### Connection
+#### Connection modes
 
-- `justray up [<node> | --regex <node>] [--tun | --proxy]`: start the daemon and connect
+Click a mode in the title bar or use `m` to move forward and `Shift+M` to move backward. The selection persists across restarts. Changing the mode while disconnected sets the next connection mode.
+
+| Mode | CLI flag | Behavior |
+| --- | --- | --- |
+| Proxy | `--proxy` | Configure your app to use the local HTTP or SOCKS5 proxy at `127.0.0.1:10808` by default. |
+| System Proxy | `--system-proxy` | JustRay sets the OS proxy for apps that follow system settings. Disconnecting or switching away disables it. Previous manual proxy settings may need to be reapplied. |
+| TUN | `--tun` | Routes traffic through a virtual network interface, including apps that ignore proxy settings. May require administrator privileges. |
+
+Press `p` or open **Settings → Connection** to edit the shared proxy port. Press `Ctrl+U` to clear the field, type a free port from 1 through 65535, then press `Enter` to apply and `Esc` to save. Leave it empty to restore `10808`. A saved change updates the listener and, in System Proxy mode, the OS settings immediately.
+
+#### Connection commands
+
+- `justray up [<node> | --regex <node>] [--proxy | --system-proxy | --tun]`: start the daemon and connect
 - `justray down`: disconnect
 - `justray stop`: stop the daemon
 - `justray probe [sub | id | name]`: probe node latencies
@@ -152,7 +176,8 @@ If you install JustRay via a package manager (except winget) or a script, you ca
 | `f`            | Find active node            | `Esc`         | Clear filter           |
 | `Home` / `End` | Jump to top / bottom        | `/`           | Filter nodes           |
 | `t` / `T`      | Ping selected / all         | `r` / `R`     | Refresh selected / all |
-| `m`            | Switch mode (PROXY / TUN)   | `?`           | Show help              |
+| `m` / `M`      | Next / previous mode        | `p`           | Edit shared proxy port |
+| `?`            | Show help                   |               |                        |
 | `a`            | Add subscription / node     | `d`           | Delete subscription    |
 | `o`            | Open settings               | `Tab`         | Switch settings tabs   |
 | `Esc`          | Save settings / cancel edit | `q`, `Ctrl+C` | Exit TUI               |

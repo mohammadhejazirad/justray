@@ -3,9 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/luynrs/justray/commits/main"><img alt="最近提交" src="https://img.shields.io/github/last-commit/luynrs/justray?style=for-the-badge&logo=github&logoColor=white&labelColor=1e1e2e&color=cba6f7"></a>
   <img alt="支持的平台" src="https://img.shields.io/badge/platform-linux%20%7C%20macOS%20%7C%20windows-cba6f7?style=for-the-badge&logo=linux&logoColor=white&labelColor=1e1e2e">
-  <a href="https://github.com/luynrs/justray/releases"><img alt="版本" src="https://img.shields.io/github/v/release/luynrs/justray?style=for-the-badge&logo=git&logoColor=white&labelColor=1e1e2e&color=cba6f7"></a>
 </p>
 
 <p align="center">
@@ -30,6 +28,8 @@
 - **平台支持：** 可在 Linux、macOS 13+ 和 Windows 1803+ 的现代终端中运行
 
 ### 安装
+
+[下载此版本](https://github.com/mohammadhejazirad/justray/releases/latest)。下列安装命令会安装上游版本。
 
 使用包管理器：
 
@@ -97,7 +97,7 @@ nix run github:luynrs/justray
 
 #### 连接
 
-- `justray up [<node> | --regex <node>] [--tun | --proxy]`：启动后台服务并连接
+- `justray up [<node> | --regex <node>] [--proxy | --system-proxy | --tun]`：启动后台服务并连接
 - `justray down`：断开连接
 - `justray stop`：停止后台服务
 - `justray probe [sub | id | name]`：测量节点延迟
@@ -128,7 +128,8 @@ nix run github:luynrs/justray
 | `f`            | 定位当前连接的节点          | `Esc`         | 清除筛选               |
 | `Home` / `End` | 跳转到顶部 / 底部          | `/`           | 筛选节点               |
 | `t` / `T`      | 测量选中节点 / 所有节点的延迟 | `r` / `R`     | 更新选中订阅 / 所有订阅 |
-| `m`            | 切换模式（PROXY / TUN）    | `?`           | 显示帮助               |
+| `m` / `M` | 切换到下一个 / 上一个模式（Proxy、System Proxy、TUN） | `p` | 编辑共用代理端口（默认 10808） |
+| `?` | 显示帮助 | | |
 | `a`            | 添加订阅 / 节点            | `d`           | 删除订阅               |
 | `o`            | 打开设置                   | `Tab`         | 切换设置标签页         |
 | `Esc`          | 保存设置 / 取消编辑        | `q`、`Ctrl+C` | 退出 TUI               |
