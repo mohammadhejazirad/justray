@@ -1,13 +1,9 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
   workflow_call:
-    inputs:
-      lint-only: { type: boolean }
 
 permissions: { contents: read }
 
@@ -27,7 +23,6 @@ jobs:
         with: { args: check }
 
   test:
-    if: ${{ !inputs.lint-only }}
     strategy:
       fail-fast: false
       matrix:

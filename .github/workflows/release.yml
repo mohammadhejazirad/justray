@@ -2,41 +2,49 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+  workflow_dispatch:
 
 permissions: { contents: read }
 
+# Serialize pushes so each successful build receives the next patch version.
 concurrency: { group: release, queue: max }
 
 jobs:
-  lint:
-    # The inherited GoReleaser configuration publishes to upstream package registries.
-    if: github.repository == 'luynrs/justray'
+  checks:
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/ci.yml
-    with: { lint-only: true }
 
   release:
-    needs: lint
+    needs: checks
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v7
-        with: { fetch-depth: 0 }
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
       - uses: actions/setup-go@v7
         with: { go-version-file: go.mod }
-      - name: Verify
+      - name: Choose version
+        id: version
         run: |
-          version=$(awk -F '"' '/^var Version = / { print $2 }' internal/version/version.go)
-          test -n "$version" && test "$GITHUB_REF_NAME" = "v$version"
-      - name: Test
+          tag=$(bash scripts/release-tag.sh)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Building $tag from $GITHUB_SHA"
+      - name: Tag this commit
         env:
-          GOFLAGS: -trimpath -tags=with_quic,with_utls,with_gvisor,with_xhttp,with_awg,badlinkname -race
-          GORACE: atexit_sleep_ms=0
-        run: go test -count=1 -vet=all ./...
-      - uses: goreleaser/goreleaser-action@v7
-        with: { args: release --clean }
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if ! git show-ref --verify --quiet "refs/tags/$TAG"; then
+            git tag "$TAG" "$GITHUB_SHA"
+            git push origin "refs/tags/$TAG"
+          fi
+      - name: Build and publish GitHub Release
+        uses: goreleaser/goreleaser-action@v7
+        with:
+          version: v2.20.6
+          args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          HOMEBREW_TOKEN: ${{ secrets.HOMEBREW_TOKEN }}
-          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
-          AUR_KEY: ${{ secrets.AUR_KEY }}
+          GORELEASER_CURRENT_TAG: ${{ steps.version.outputs.tag }}

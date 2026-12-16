@@ -61,10 +61,10 @@ checksum:
 nfpms:
   - formats: [deb, rpm]
     file_name_template: "justray-{{ .Version }}-{{ .Arch }}"
-    homepage: &url https://github.com/luynrs/justray
-    maintainer: luynrs <157303229+luynrs@users.noreply.github.com>
-    description: &desc A modern VPN client that lives in your terminal
-    license: &lic GPL-3.0-only
+    homepage: https://github.com/mohammadhejazirad/justray
+    maintainer: MohammadReza HejaziRad <42153664+mohammadhejazirad@users.noreply.github.com>
+    description: A modern VPN client that lives in your terminal
+    license: GPL-3.0-only
     contents:
       - src: LICENSE
         dst: /usr/share/doc/justray/LICENSE
@@ -87,7 +87,7 @@ nfpms:
 changelog:
   sort: asc
   abbrev: 7
-  format: "[`{{ .SHA }}`](https://github.com/luynrs/justray/commit/{{ .SHA }}) {{ .Message }}"
+  format: "[`{{ .SHA }}`](https://github.com/mohammadhejazirad/justray/commit/{{ .SHA }}) {{ .Message }}"
   groups:
     - title: "🚀 Features"
       regexp: '^.*?feat(\([[:word:]-]+\))??!?:.+$'
@@ -106,86 +106,21 @@ changelog:
       - '^.*?(docs|chore|ci)(\([[:word:]-]+\))??!?:'
       - '^.*?Merge (pull request|branch)'
 
-homebrew_casks:
-  - name: justray
-    ids: [default]
-    binaries: [justray, justrayd]
-    repository:
-      owner: luynrs
-      name: homebrew-tap
-      token: "{{ .Env.HOMEBREW_TOKEN }}"
-    homepage: *url
-    description: *desc
-    license: *lic
-    skip_upload: auto
-    custom_block: 'binary "justray", target: "jray"'
-    hooks:
-      post:
-        install_steps: |
-          on_macos do
-            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/justray", "{{ .StagedPath }}/justrayd"]
-          end
-
-winget:
-  - name: justray
-    ids: [default]
-    publisher: luynrs
-    package_identifier: luynrs.justray
-    package_name: JustRay
-    short_description: *desc
-    homepage: *url
-    publisher_url: https://github.com/luynrs
-    publisher_support_url: https://github.com/luynrs/justray/issues
-    privacy_url: https://github.com/luynrs/justray/blob/{{ .Tag }}/PRIVACY.md
-    license: *lic
-    license_url: https://github.com/luynrs/justray/blob/{{ .Tag }}/LICENSE
-    tags: [cli, vpn, terminal]
-    skip_upload: auto
-    repository:
-      owner: luynrs
-      name: winget-pkgs
-      token: "{{ .Env.WINGET_TOKEN }}"
-      pull_request:
-        enabled: true
-        base:
-          owner: microsoft
-          name: winget-pkgs
-          branch: master
-
-aurs:
-  - name: justray-bin
-    ids: [linux]
-    homepage: *url
-    description: *desc
-    license: *lic
-    private_key: "{{ .Env.AUR_KEY }}"
-    git_url: ssh://aur@aur.archlinux.org/justray-bin.git
-    url_template: https://github.com/luynrs/justray/releases/download/{{ .Tag }}/{{ .ArtifactName }}
-    skip_upload: auto
-    provides: [justray]
-    conflicts: [justray]
-    package: |
-      install -Dm755 "./justray" "${pkgdir}/usr/bin/justray"
-      install -Dm755 "./justrayd" "${pkgdir}/usr/bin/justrayd"
-      ln -s justray "${pkgdir}/usr/bin/jray"
-      install -Dm644 "./justray.desktop" "${pkgdir}/usr/share/applications/justray.desktop"
-      install -Dm644 "./justray.png" "${pkgdir}/usr/share/icons/hicolor/256x256/apps/justray.png"
-
 release:
   name_template: "{{ .Version }}"
   prerelease: auto
   mode: replace
   header: |
-    <img src="https://raw.githubusercontent.com/luynrs/justray/{{ .Tag }}/.github/assets/releases.png" width="512" alt="JustRay (Releases)">
+    <img src="https://github.com/mohammadhejazirad/justray/blob/{{ .Tag }}/.github/assets/releases.png?raw=true" width="512" alt="JustRay (Releases)">
   footer: |
     ### 📦 Downloads
 
     | Platform | AMD64 | Checksum | ARM64 | Checksum |
     |:---|:---:|:---:|:---:|:---:|
-    | Windows | [justray-{{ .Version }}-windows-amd64.zip](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-windows-amd64.zip) | [SHA-256](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/checksums.txt) | [justray-{{ .Version }}-windows-arm64.zip](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-windows-arm64.zip) | [SHA-256](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/checksums.txt) |
-    | MacOS | [justray-{{ .Version }}-macos-amd64.tar.gz](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-macos-amd64.tar.gz) | [SHA-256](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/checksums.txt) | [justray-{{ .Version }}-macos-arm64.tar.gz](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-macos-arm64.tar.gz) | [SHA-256](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/checksums.txt) |
-    | Linux | [justray-{{ .Version }}-linux-amd64.tar.gz](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-linux-amd64.tar.gz) | [SHA-256](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/checksums.txt) | [justray-{{ .Version }}-linux-arm64.tar.gz](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-linux-arm64.tar.gz) | [SHA-256](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/checksums.txt) |
-    | Debian / Ubuntu | [justray-{{ .Version }}-amd64.deb](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-amd64.deb) | [SHA-256](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/checksums.txt) | [justray-{{ .Version }}-arm64.deb](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-arm64.deb) | [SHA-256](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/checksums.txt) |
-    | Fedora / RHEL | [justray-{{ .Version }}-amd64.rpm](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-amd64.rpm) | [SHA-256](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/checksums.txt) | [justray-{{ .Version }}-arm64.rpm](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-arm64.rpm) | [SHA-256](https://github.com/luynrs/justray/releases/download/{{ .Tag }}/checksums.txt) |
+    | Windows | [justray-{{ .Version }}-windows-amd64.zip](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-windows-amd64.zip) | [SHA-256](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/checksums.txt) | [justray-{{ .Version }}-windows-arm64.zip](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-windows-arm64.zip) | [SHA-256](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/checksums.txt) |
+    | MacOS | [justray-{{ .Version }}-macos-amd64.tar.gz](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-macos-amd64.tar.gz) | [SHA-256](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/checksums.txt) | [justray-{{ .Version }}-macos-arm64.tar.gz](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-macos-arm64.tar.gz) | [SHA-256](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/checksums.txt) |
+    | Linux | [justray-{{ .Version }}-linux-amd64.tar.gz](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-linux-amd64.tar.gz) | [SHA-256](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/checksums.txt) | [justray-{{ .Version }}-linux-arm64.tar.gz](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-linux-arm64.tar.gz) | [SHA-256](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/checksums.txt) |
+    | Debian / Ubuntu | [justray-{{ .Version }}-amd64.deb](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-amd64.deb) | [SHA-256](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/checksums.txt) | [justray-{{ .Version }}-arm64.deb](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-arm64.deb) | [SHA-256](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/checksums.txt) |
+    | Fedora / RHEL | [justray-{{ .Version }}-amd64.rpm](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-amd64.rpm) | [SHA-256](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/checksums.txt) | [justray-{{ .Version }}-arm64.rpm](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/justray-{{ .Version }}-arm64.rpm) | [SHA-256](https://github.com/mohammadhejazirad/justray/releases/download/{{ .Tag }}/checksums.txt) |
 
-    **Full Changelog**: [{{ .PreviousTag }}...{{ .Tag }}](https://github.com/luynrs/justray/compare/{{ .PreviousTag }}...{{ .Tag }})
+    **Full Changelog**: {{ if .PreviousTag }}[{{ .PreviousTag }}...{{ .Tag }}](https://github.com/mohammadhejazirad/justray/compare/{{ .PreviousTag }}...{{ .Tag }}){{ else }}[{{ .Tag }}](https://github.com/mohammadhejazirad/justray/commits/{{ .Tag }}){{ end }}
