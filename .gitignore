@@ -1,6 +1,14 @@
 /result
 /dist
 /.direnv
+/.vscode/
+/.idea/
+/.env
+/.env.local
+/justray
+/justrayd
+/justray.exe
+/justrayd.exe
 
 *.tape
 *.syso

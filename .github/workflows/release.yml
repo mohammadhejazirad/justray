@@ -10,6 +10,8 @@ concurrency: { group: release, queue: max }
 
 jobs:
   lint:
+    # The inherited GoReleaser configuration publishes to upstream package registries.
+    if: github.repository == 'luynrs/justray'
     uses: ./.github/workflows/ci.yml
     with: { lint-only: true }
 

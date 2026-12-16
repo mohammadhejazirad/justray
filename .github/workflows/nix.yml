@@ -11,6 +11,8 @@ concurrency: nix
 
 jobs:
   hash:
+    # Keep automatic commits and PRs upstream. Other checkouts can opt in manually.
+    if: github.repository == 'luynrs/justray' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
