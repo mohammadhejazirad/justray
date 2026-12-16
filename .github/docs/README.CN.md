@@ -7,12 +7,14 @@
 </p>
 
 <p align="center">
-  住在终端里的 VPN 客户端
+  终端 VPN 客户端 <a href="https://github.com/luynrs/justray">luynrs/justray</a> 的非官方分支
 </p>
 
 <p align="center">
-  <a href="../../README.md">English</a> / <a href="README.RU.md">Русский</a> / <a href="README.CN.md">简体中文</a>
+  <a href="../../README.md">English</a> / <a href="README.RU.md">Русский</a> / <a href="README.CN.md">简体中文</a> / <a href="README.FA.md">فارسی</a>
 </p>
+
+2026 年 12 月 16 日，[mohammadhejazirad](https://github.com/mohammadhejazirad) 在[原项目提交 `00ffa0a`](https://github.com/luynrs/justray/commit/00ffa0ab18d8cd9bc75cc5c00c7246be169a0add) 的基础上进行了修改。本版本支持在任意行按 `x` 断开连接，从顶部栏选择 System Proxy，按 `p` 编辑代理端口。[查看改动](../../README.md#origin-and-changes) · [GNU GPL v3](../../LICENSE)
 
 <p align="center">
   <img src="../assets/tui.gif" width="100%" alt="JustRay TUI">

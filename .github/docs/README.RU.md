@@ -7,12 +7,14 @@
 </p>
 
 <p align="center">
-  Современный VPN-клиент, обитающий в вашем терминале
+  Неофициальный форк терминального VPN-клиента <a href="https://github.com/luynrs/justray">luynrs/justray</a>
 </p>
 
 <p align="center">
-  <a href="../../README.md">English</a> / <a href="README.RU.md">Русский</a> / <a href="README.CN.md">简体中文</a>
+  <a href="../../README.md">English</a> / <a href="README.RU.md">Русский</a> / <a href="README.CN.md">简体中文</a> / <a href="README.FA.md">فارسی</a>
 </p>
+
+16 декабря 2026 года [mohammadhejazirad](https://github.com/mohammadhejazirad) изменил код [исходного проекта на момент коммита `00ffa0a`](https://github.com/luynrs/justray/commit/00ffa0ab18d8cd9bc75cc5c00c7246be169a0add). В этой версии можно отключиться клавишей `x` из любой строки, выбрать System Proxy в верхней панели и изменить порт клавишей `p`. [Все изменения](../../README.md#origin-and-changes) · [GNU GPL v3](../../LICENSE)
 
 <p align="center">
   <img src="../assets/tui.gif" width="100%" alt="JustRay TUI">

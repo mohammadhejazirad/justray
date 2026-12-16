@@ -1,6 +1,28 @@
-# راهنمای اجرای محلی JustRay
+# JustRay — نسخهٔ مستقل و غیررسمی
 
-برای دریافت آخرین نسخه، با حسابی که به مخزن خصوصی دسترسی دارد وارد گیت‌هاب شوید و [صفحهٔ انتشارها](https://github.com/mohammadhejazirad/justray/releases/latest) را باز کنید. برای پردازنده‌های Intel و AMD گزینهٔ `amd64` و برای Apple Silicon و دیگر دستگاه‌های ARM64 گزینهٔ `arm64` را بگیرید. فایل‌های `justray` و `justrayd` را با هم به‌روز کنید.
+این پروژه بر پایهٔ [luynrs/justray](https://github.com/luynrs/justray) ساخته شده است. توسعهٔ نسخهٔ اصلی را [luynrs و مشارکت‌کنندگان پروژه](https://github.com/luynrs/justray/graphs/contributors) بر عهده دارند. در **۱۶ دسامبر ۲۰۲۶**، [mohammadhejazirad](https://github.com/mohammadhejazirad) تغییرات زیر را روی کد [کامیت `00ffa0a`](https://github.com/luynrs/justray/commit/00ffa0ab18d8cd9bc75cc5c00c7246be169a0add) اعمال کرد. شماره‌گذاری و انتشار نسخه‌های این مخزن مستقل از پروژهٔ اصلی است.
+
+## تفاوت‌ها با پروژهٔ اصلی
+
+- با `Enter` وصل شوید و با `x` از هر ردیف اتصال را قطع کنید. برای اتصال مجدد `c` و برای پیدا کردن نود فعال `f` را بزنید.
+- گزینهٔ System Proxy از تنظیمات پروکسی به نوار بالای صفحه منتقل شده و کنار Proxy و TUN قابل انتخاب است.
+- با `p` مستقیماً پورت مشترک Proxy و System Proxy را ویرایش کنید. مقدار پیش‌فرض همچنان `10808` است.
+- رابط ترمینال نود فعال، مدت اتصال و در صورت وجود فضای کافی پورت را نشان می‌دهد. راهنمای `?` هم میان‌برهای جدید را نمایش می‌دهد.
+- اسکریپت ساخت محلی و انتشار خودکار برای لینوکس، ویندوز و مک روی هر دو معماری AMD64 و ARM64 اضافه شده است.
+
+[مشاهدهٔ تغییرات نسبت به کد اولیه](https://github.com/mohammadhejazirad/justray/compare/36d1a7b10c1b64d86357226280eb69b1074d8824...main) · [مخزن اصلی](https://github.com/luynrs/justray)
+
+## مجوز و کد منبع
+
+حقوق کد اصلی متعلق به نویسندگان و مشارکت‌کنندگان JustRay است. این نسخه با [مجوز GNU GPL نسخهٔ ۳](../../LICENSE) و بدون ضمانت ارائه می‌شود. اجزای شخص ثالث مجوزهای خود را دارند.
+
+سرویس پس‌زمینه از موتور [Leadaxe/sing-box-lx](https://github.com/Leadaxe/sing-box-lx/tree/v1.14.9-lx.54) استفاده می‌کند که بر پایهٔ [SagerNet/sing-box](https://github.com/SagerNet/sing-box) ساخته شده است. این مخزن مستقل از آن پروژه‌هاست. [مجوز و حقوق پدیدآورندهٔ موتور](https://github.com/Leadaxe/sing-box-lx/blob/v1.14.9-lx.54/LICENSE) را می‌توانید در مخزن آن بخوانید.
+
+برای دریافت کد منبع متناظر با هر نسخه، در [صفحهٔ انتشارها](https://github.com/mohammadhejazirad/justray/releases) همان نسخه را باز کنید و در بخش **Assets** گزینهٔ **Source code** را بگیرید. اسکریپت ساخت، تنظیمات GoReleaser و فهرست وابستگی‌ها در همان کد منبع قرار دارند.
+
+## دریافت برنامه
+
+برای دریافت [آخرین نسخه](https://github.com/mohammadhejazirad/justray/releases/latest)، برای پردازنده‌های Intel و AMD گزینهٔ `amd64` و برای Apple Silicon و دیگر دستگاه‌های ARM64 گزینهٔ `arm64` را بگیرید. فایل‌های `justray` و `justrayd` را با هم به‌روز کنید.
 
 بعد از هر پوش روی `main` و موفقیت تست‌ها، GitHub Actions بسته‌های ویندوز، لینوکس و مک را برای هر دو معماری منتشر می‌کند. فایل‌های `deb` و `rpm` و فهرست `checksums.txt` هم در همان صفحه هستند. دستورهای نصب از مخزن اصلی، نسخهٔ شخصی را نصب نمی‌کنند.
 

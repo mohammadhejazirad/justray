@@ -7,16 +7,26 @@
 </p>
 
 <p align="center">
-  A personal build of <a href="https://github.com/luynrs/justray/tree/00ffa0ab18d8cd9bc75cc5c00c7246be169a0add">JustRay</a> with Proxy, System Proxy and TUN modes, an editable port and dedicated connection keys
+  An unofficial fork of <a href="https://github.com/luynrs/justray">luynrs/justray</a>, a terminal VPN and proxy client for Linux, macOS and Windows.
 </p>
 
 <p align="center">
   <a href="README.md">English</a> / <a href=".github/docs/README.RU.md">Русский</a> / <a href=".github/docs/README.CN.md">简体中文</a> / <a href=".github/docs/README.FA.md">فارسی</a>
 </p>
 
-<p align="center">
-  <img src=".github/assets/tui.gif" width="100%" alt="JustRay TUI">
-</p>
+### Origin and changes
+
+The original JustRay project is maintained by [luynrs and contributors](https://github.com/luynrs/justray/graphs/contributors). On **16 December 2026**, [mohammadhejazirad](https://github.com/mohammadhejazirad) imported [upstream commit `00ffa0a`](https://github.com/luynrs/justray/commit/00ffa0ab18d8cd9bc75cc5c00c7246be169a0add) and modified it under [GNU GPL v3](LICENSE). This fork has its own releases and version numbers.
+
+| What changed in this fork | How to use it |
+| --- | --- |
+| Separate connection keys | Press `Enter` to connect or switch nodes, `x` to disconnect from any row, `c` to reconnect and `f` to find the active node. |
+| Three modes in the title bar | Select Proxy, System Proxy or TUN with a click or use `m` and `Shift+M`. System Proxy was previously a setting under Proxy. |
+| Direct access to the shared proxy port | Press `p` to edit the port for Proxy and System Proxy. The default remains `10808`. |
+| Terminal display and help | See the active node, connection time and port when space allows. Press `?` for the updated shortcuts. |
+| Builds and releases | Run [build.sh](build.sh) locally or download [builds for amd64 and arm64](https://github.com/mohammadhejazirad/justray/releases) after the checks pass on each push to `main`. |
+
+[Compare this fork with the original import](https://github.com/mohammadhejazirad/justray/compare/36d1a7b10c1b64d86357226280eb69b1074d8824...main) · [Original repository](https://github.com/luynrs/justray) · [Persian guide](.github/docs/README.FA.md)
 
 ### Features
 
@@ -29,7 +39,7 @@
 
 ### Download a release
 
-Sign in to GitHub and open [Releases](https://github.com/mohammadhejazirad/justray/releases/latest). Choose amd64 for Intel or AMD machines and arm64 for Apple silicon or other ARM64 devices. Each archive contains both `justray` and `justrayd`. Keep them together and replace both when upgrading.
+Open [Releases](https://github.com/mohammadhejazirad/justray/releases/latest). Choose amd64 for Intel or AMD machines and arm64 for Apple silicon or other ARM64 devices. Each archive contains both `justray` and `justrayd`. Keep them together and replace both when upgrading.
 
 After the tests pass on each push to `main`, GitHub Actions publishes Windows ZIP files, macOS and Linux tarballs, Debian and RPM packages, and `checksums.txt`. You can also download the Linux amd64 package with an authenticated GitHub CLI.
 
@@ -184,6 +194,10 @@ Press `p` or open **Settings → Connection** to edit the shared proxy port. Pre
 
 ### Upstream screenshots
 
+<p align="center">
+  <img src=".github/assets/tui.gif" width="100%" alt="Original JustRay terminal interface">
+</p>
+
 | Main UI | Add modal |
 |:---:|:---:|
 | ![JustRay](.github/assets/screenshots/main.png) | ![JustRay (Add)](.github/assets/screenshots/add.png) |
@@ -191,4 +205,9 @@ Press `p` or open **Settings → Connection** to edit the shared proxy port. Pre
 | ![JustRay (TTY)](.github/assets/screenshots/tty.png) | ![JustRay (Settings)](.github/assets/screenshots/settings.png) |
 
 ### License
-[GPL-3.0](LICENSE)
+
+Copyright in the original code belongs to the JustRay authors and contributors. This modified version is distributed under the [GNU General Public License, version 3 only](LICENSE), without warranty. Third-party components retain their own licenses.
+
+The daemon uses [Leadaxe/sing-box-lx](https://github.com/Leadaxe/sing-box-lx/tree/v1.14.9-lx.54), derived from [SagerNet/sing-box](https://github.com/SagerNet/sing-box). See the [engine's copyright and license notice](https://github.com/Leadaxe/sing-box-lx/blob/v1.14.9-lx.54/LICENSE). This fork is maintained independently of those projects.
+
+For the source and build instructions matching a binary, open its [release](https://github.com/mohammadhejazirad/justray/releases), select **Source code** under **Assets** and use the included [build script](build.sh) or [GoReleaser configuration](.goreleaser.yaml). The pinned Go dependencies and replacements are listed in [go.mod](go.mod).
