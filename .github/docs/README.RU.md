@@ -17,7 +17,7 @@
 16 декабря 2026 года [mohammadhejazirad](https://github.com/mohammadhejazirad) изменил код [исходного проекта на момент коммита `00ffa0a`](https://github.com/luynrs/justray/commit/00ffa0ab18d8cd9bc75cc5c00c7246be169a0add). В этой версии можно отключиться клавишей `x` из любой строки, выбрать System Proxy в верхней панели и изменить порт клавишей `p`. [Все изменения](../../README.md#origin-and-changes) · [GNU GPL v3](../../LICENSE)
 
 <p align="center">
-  <img src="../assets/tui.gif" width="100%" alt="JustRay TUI">
+  <img src="../assets/tui.gif" width="100%" alt="JustRay v1.10.1 на примере тестовых нод. Подключение к Амстердаму, отключение из строки Лондона и повторное подключение">
 </p>
 
 ### Возможности
@@ -53,11 +53,17 @@ justray update
 justray --version
 ```
 
+![Проверка обновлений в Linux. Установленная и последняя версии совпадают — v1.10.1](../assets/screenshots/update.png)
+
 ### Использование
 
 Запустите `justray`, нажмите `a`, чтобы добавить подписку или ноду, затем выберите ноду и нажмите `Enter`. Нажмите `x`, чтобы отключиться из любой строки списка. Нажмите `q`, чтобы выйти из TUI, сохранив подключение.
 
 Скрипт также устанавливает короткую команду `jray`.
+
+Нажимайте `m`, чтобы переключаться между Proxy, System Proxy и TUN. Клавиша `p` открывает редактор общего порта прокси. В примере порт меняется с `28080` на `28081`. По умолчанию используется `10808`.
+
+![Переключение режимов и изменение порта в JustRay v1.10.1](../assets/modes.gif)
 
 #### Подключение
 
@@ -98,13 +104,15 @@ justray --version
 | `o`            | Открыть настройки          | `Tab`         | Переключить вкладку настроек |
 | `Esc`          | Сохранить настройки / отменить ввод | `q`, `Ctrl+C` | Выйти из TUI   |
 
-### Скриншоты
+### Скриншоты v1.10.1
 
-| Основной интерфейс | Окно добавления |
+| Proxy | System Proxy |
 |:---:|:---:|
-| ![JustRay](../assets/screenshots/main.png) | ![JustRay (Add)](../assets/screenshots/add.png) |
-| **TTY** | **Настройки** |
-| ![JustRay (TTY)](../assets/screenshots/tty.png) | ![JustRay (Settings)](../assets/screenshots/settings.png) |
+| ![Активная нода и расход трафика](../assets/screenshots/main.png) | ![Системный прокси на порту 28081](../assets/screenshots/system.png) |
+| **Добавить подписку** · `a` | **Изменить порт** · `p` |
+| ![Ввод ссылки на подписку](../assets/screenshots/add.png) | ![Общий порт прокси](../assets/screenshots/settings.png) |
+| **Горячие клавиши** · `?` | **Режим TTY** |
+| ![Справка по клавишам](../assets/screenshots/shortcuts.png) | ![Список нод в режиме TTY](../assets/screenshots/tty.png) |
 
 ### Лицензия
 

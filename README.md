@@ -14,6 +14,17 @@
   <a href="README.md">English</a> / <a href=".github/docs/README.RU.md">Русский</a> / <a href=".github/docs/README.CN.md">简体中文</a> / <a href=".github/docs/README.FA.md">فارسی</a>
 </p>
 
+<p align="center">
+  <a href="#install-or-update">Install or update</a> ·
+  <a href="#connection-modes">Connection modes</a> ·
+  <a href="#keybinds">Shortcuts</a> ·
+  <a href="#screenshots">Screenshots</a>
+</p>
+
+![JustRay v1.10.1 connects to Amsterdam, moves the cursor to London, disconnects with x, then reconnects with c and opens the shortcut guide](.github/assets/tui.gif)
+
+**JustRay v1.10.1 with sample nodes.** Press <kbd>Enter</kbd> to connect to Amsterdam. Move down to London and press <kbd>x</kbd> to disconnect without scrolling back. Press <kbd>c</kbd> to reconnect to Amsterdam, <kbd>f</kbd> to jump to its row or <kbd>?</kbd> to see all shortcuts.
+
 ### Origin and changes
 
 The original JustRay project is maintained by [luynrs and contributors](https://github.com/luynrs/justray/graphs/contributors). On **16 December 2026**, [mohammadhejazirad](https://github.com/mohammadhejazirad) imported [upstream commit `00ffa0a`](https://github.com/luynrs/justray/commit/00ffa0ab18d8cd9bc75cc5c00c7246be169a0add) and modified it under [GNU GPL v3](LICENSE). This fork has its own releases and version numbers.
@@ -67,11 +78,13 @@ justray --version
 
 `--check` only reports versions. The updater skips equal or older versions and installs next to the executable you launched. For a package-managed installation, upgrade with the matching DEB or RPM from [Releases](https://github.com/mohammadhejazirad/justray/releases) through your package manager.
 
+![JustRay on Linux reports v1.10.1 as both the installed and latest version after running justray update --check](.github/assets/screenshots/update.png)
+
 The installer leaves a running daemon alone. Quit and reopen JustRay after updating. A version change can restart the daemon on the next launch. Run `justray up` to reconnect to the last node if needed.
 
 #### Install a specific release
 
-In a checkout of this repository, use `JUSTRAY_VERSION=v1.10.0 sh install.sh` on Linux or macOS. In PowerShell, set `$env:JUSTRAY_VERSION = 'v1.10.0'`, run `.\install.ps1`, then use `Remove-Item Env:JUSTRAY_VERSION` to return to the latest version.
+In a checkout of this repository, use `JUSTRAY_VERSION=v1.10.1 sh install.sh` on Linux or macOS. In PowerShell, set `$env:JUSTRAY_VERSION = 'v1.10.1'`, run `.\install.ps1`, then use `Remove-Item Env:JUSTRAY_VERSION` to return to the latest version.
 
 ### Download a release
 
@@ -127,6 +140,10 @@ Click a mode in the title bar or use `m` to move forward and `Shift+M` to move b
 
 Press `p` or open **Settings → Connection** to edit the shared proxy port. Press `Ctrl+U` to clear the field, type a free port from 1 through 65535, then press `Enter` to apply and `Esc` to save. Leave it empty to restore `10808`. A saved change updates the listener and, in System Proxy mode, the OS settings immediately.
 
+![Switching between Proxy, System Proxy and TUN, then using p to change the shared port from 28080 to 28081](.github/assets/modes.gif)
+
+The demo uses custom ports. After connecting in **System Proxy** mode, look for `port 28081` in the status bar.
+
 #### Connection commands
 
 - `justray up [<node> | --regex <node>] [--proxy | --system-proxy | --tun]`: start the daemon and connect
@@ -166,17 +183,17 @@ Press `p` or open **Settings → Connection** to edit the shared proxy port. Pre
 | `o`            | Open settings               | `Tab`         | Switch settings tabs   |
 | `Esc`          | Save settings / cancel edit | `q`, `Ctrl+C` | Exit TUI               |
 
-### Upstream screenshots
+### Screenshots
 
-<p align="center">
-  <img src=".github/assets/tui.gif" width="100%" alt="Original JustRay terminal interface">
-</p>
+These screens show [JustRay v1.10.1](https://github.com/mohammadhejazirad/justray/releases/tag/v1.10.1) with sample subscriptions. Select an image to see it at full size.
 
-| Main UI | Add modal |
+| Proxy | System Proxy |
 |:---:|:---:|
-| ![JustRay](.github/assets/screenshots/main.png) | ![JustRay (Add)](.github/assets/screenshots/add.png) |
-| **TTY** | **Settings** |
-| ![JustRay (TTY)](.github/assets/screenshots/tty.png) | ![JustRay (Settings)](.github/assets/screenshots/settings.png) |
+| ![Active Amsterdam node and subscription usage](.github/assets/screenshots/main.png) | ![System Proxy connected on port 28081](.github/assets/screenshots/system.png) |
+| **Add a subscription** · `a` | **Edit the proxy port** · `p` |
+| ![Adding a sample subscription URL](.github/assets/screenshots/add.png) | ![Editing the shared port in Connection settings](.github/assets/screenshots/settings.png) |
+| **Keyboard shortcuts** · `?` | **TTY mode** |
+| ![Shortcut guide showing x to disconnect from any row](.github/assets/screenshots/shortcuts.png) | ![Node list and connection status in an ASCII terminal](.github/assets/screenshots/tty.png) |
 
 ### License
 
