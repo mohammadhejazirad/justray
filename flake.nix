@@ -55,6 +55,9 @@
             fileset = lib.fileset.unions [
               ./go.mod
               ./go.sum
+              ./installers.go
+              ./install.sh
+              ./install.ps1
               ./.github/assets/justray.png
               ./.github/assets/justray.desktop
               ./cmd
@@ -106,7 +109,7 @@
 
           meta = {
             description = "A modern VPN client that lives in your terminal";
-            homepage = "https://github.com/luynrs/justray";
+            homepage = "https://github.com/mohammadhejazirad/justray";
             license = lib.licenses.gpl3Only;
             mainProgram = "justray";
             platforms = lib.platforms.unix;

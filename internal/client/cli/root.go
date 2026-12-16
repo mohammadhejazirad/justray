@@ -79,7 +79,7 @@ func init() {
 	rootCmd.SetUsageTemplate(usageTemplate)
 	rootCmd.SetVersionTemplate("{{versionBlock}}")
 	rootCmd.AddGroup(&cobra.Group{ID: cmdGroup, Title: "AVAILABLE COMMANDS"})
-	rootCmd.AddCommand(upCmd, downCmd, stopCmd, probeCmd, statusCmd, subCmd, logsCmd, versionCmd)
+	rootCmd.AddCommand(upCmd, downCmd, stopCmd, probeCmd, statusCmd, subCmd, logsCmd, updateCmd, versionCmd)
 }
 
 func Execute() int {
@@ -94,6 +94,9 @@ func Execute() int {
 			if _, err := requestedMode(cmd); err != nil {
 				return err
 			}
+		}
+		if cmd == updateCmd {
+			return nil
 		}
 		for c := cmd; c != nil; c = c.Parent() {
 			if c.Name() == cobra.ShellCompRequestCmd || c.Name() == "completion" || c.Name() == "help" || c.Name() == "stop" || c.Name() == "version" || c.Name() == "logs" {
