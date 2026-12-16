@@ -1,6 +1,6 @@
 # JustRay README for coding agents
 
-JustRay is a Go terminal client with a separate background daemon. The checkout builds two executables. Use the local binaries when verifying a change. The install scripts and package managers in the public README fetch upstream releases.
+JustRay is a Go terminal client with a separate background daemon. The checkout builds two executables. Use the local binaries when verifying a change. Both installers and the `justray update` command target `mohammadhejazirad/justray`. Keep the upstream Go module path intact.
 
 ## Build and test
 
@@ -17,6 +17,10 @@ sh build.sh linux amd64
 On Linux, use `go test -race -count=1 -vet=all ./...` for the concurrency checks. Run `gofmt` on edited Go files and `git diff --check` before handing off changes. See [CONTRIBUTING.md](CONTRIBUTING.md) for linting and contribution conventions.
 
 Use `sh build.sh windows amd64` to cross-compile from Linux. Use `sh build.sh macos arm64` for Apple silicon or `sh build.sh --archive all all` to package Linux, Windows and macOS for amd64 and arm64. Verify checksums with `(cd dist && sha256sum -c *.sha256)`. Each target directory under `dist/` contains a matching client and daemon. Keep build artifacts out of Git.
+
+## Installer checks
+
+The client embeds `install.sh` and `install.ps1` through `installers.go`. Keep those files in the Nix source set. Run `sh -n install.sh` and `go test ./internal/client/cli` after changes. For an installer smoke test, set `JUSTRAY_DIRECTORY` to a disposable directory and `JUSTRAY_VERSION=v1.10.0`. Verify both binaries and the `jray` alias. Test `update --check` with a new build. The built-in updater writes next to its own executable. Use a disposable copy for a full upgrade test.
 
 ## Repository history
 

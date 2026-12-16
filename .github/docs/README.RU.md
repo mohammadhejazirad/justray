@@ -29,73 +29,35 @@
 - **Маршрутизация:** правила для приложений, доменов, wildcard-шаблонов и GeoIP/GeoSite
 - **Кроссплатформенный:** работает в современных терминалах на Linux, macOS 13+ и Windows 1803+
 
-### Установка
+### Установка и обновление
 
-[Скачать эту версию](https://github.com/mohammadhejazirad/justray/releases/latest). Команды ниже устанавливают исходную версию JustRay.
+Для установки и обновления используйте одну и ту же команду. Скрипт загружает [последний стабильный выпуск этого репозитория](https://github.com/mohammadhejazirad/justray/releases/latest), проверяет SHA-256 и обновляет клиент и демон, сохраняя настройки и подписки.
 
-Через пакетный менеджер:
+**Linux / macOS**
 
-```bash
-# macOS
-brew install luynrs/tap/justray
+```sh
+curl -fsSL https://raw.githubusercontent.com/mohammadhejazirad/justray/main/install.sh | sh
 ```
 
-```bash
-# Arch Linux
-yay -S justray-bin
-```
+**Windows PowerShell**
 
 ```powershell
-# Windows
-winget install luynrs.justray
+irm https://raw.githubusercontent.com/mohammadhejazirad/justray/main/install.ps1 | iex
 ```
 
-С использованием [x-cmd](https://www.x-cmd.com/mod/eget):
+Если в `justray --help` есть команда `update`, можно проверить, установить и подтвердить версию следующими командами. Для перехода с 1.9.7 или 1.10.0 сначала запустите скрипт выше.
 
-```bash
-x eget use luynrs/justray
-```
-
-Или через скрипт:
-
-```bash
-# Linux / macOS
-curl -fsSL https://raw.githubusercontent.com/luynrs/justray/main/install.sh | sh
-```
-
-```powershell
-# Windows
-irm https://raw.githubusercontent.com/luynrs/justray/main/install.ps1 | iex
-```
-
-Nix:
-
-```bash
-nix run github:luynrs/justray
-```
-
-```nix
-# NixOS
-# justray.url = "github:luynrs/justray"
-{
-  imports = [ inputs.justray.nixosModules.default ];
-  programs.justray.enable = true;
-}
-```
-
-```nix
-# Home Manager
-{
-  imports = [ inputs.justray.homeManagerModules.default ];
-  services.justray.enable = true;
-}
+```sh
+justray update --check
+justray update
+justray --version
 ```
 
 ### Использование
 
 Запустите `justray`, нажмите `a`, чтобы добавить подписку или ноду, затем выберите ноду и нажмите `Enter`. Нажмите `x`, чтобы отключиться из любой строки списка. Нажмите `q`, чтобы выйти из TUI, сохранив подключение.
 
-При установке через пакетный менеджер (кроме winget) или скрипт также доступен короткий алиас `jray` для `justray`.
+Скрипт также устанавливает короткую команду `jray`.
 
 #### Подключение
 

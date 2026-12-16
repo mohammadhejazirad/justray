@@ -29,73 +29,35 @@
 - **基于规则的路由：** 支持应用、域名、通配符和 GeoIP/GeoSite 规则
 - **平台支持：** 可在 Linux、macOS 13+ 和 Windows 1803+ 的现代终端中运行
 
-### 安装
+### 安装和更新
 
-[下载此版本](https://github.com/mohammadhejazirad/justray/releases/latest)。下列安装命令会安装上游版本。
+安装或升级时使用相同命令。脚本从[本仓库的发布页](https://github.com/mohammadhejazirad/justray/releases/latest)下载最新稳定版本，验证 SHA-256 后更新客户端和后台服务，保留设置和订阅。
 
-使用包管理器：
+**Linux / macOS**
 
-```bash
-# macOS
-brew install luynrs/tap/justray
+```sh
+curl -fsSL https://raw.githubusercontent.com/mohammadhejazirad/justray/main/install.sh | sh
 ```
 
-```bash
-# Arch Linux
-yay -S justray-bin
-```
+**Windows PowerShell**
 
 ```powershell
-# Windows
-winget install luynrs.justray
+irm https://raw.githubusercontent.com/mohammadhejazirad/justray/main/install.ps1 | iex
 ```
 
-也可以使用 [x-cmd](https://www.x-cmd.com/mod/eget)：
+如果 `justray --help` 中有 `update`，请使用以下命令检查、更新并确认版本。1.9.7 和 1.10.0 用户请先运行上面的脚本。
 
-```bash
-x eget use luynrs/justray
-```
-
-或通过脚本安装：
-
-```bash
-# Linux / macOS
-curl -fsSL https://raw.githubusercontent.com/luynrs/justray/main/install.sh | sh
-```
-
-```powershell
-# Windows
-irm https://raw.githubusercontent.com/luynrs/justray/main/install.ps1 | iex
-```
-
-Nix：
-
-```bash
-nix run github:luynrs/justray
-```
-
-```nix
-# NixOS
-# justray.url = "github:luynrs/justray"
-{
-  imports = [ inputs.justray.nixosModules.default ];
-  programs.justray.enable = true;
-}
-```
-
-```nix
-# Home Manager
-{
-  imports = [ inputs.justray.homeManagerModules.default ];
-  services.justray.enable = true;
-}
+```sh
+justray update --check
+justray update
+justray --version
 ```
 
 ### 使用
 
 运行 `justray`，按 `a` 添加订阅或节点，然后选中节点并按 `Enter` 连接。在列表任意位置按 `x` 断开连接。按 `q` 退出 TUI 并保持连接。
 
-通过包管理器（winget 除外）或脚本安装后，也可以用 `jray` 代替 `justray`。
+安装脚本也提供 `jray` 命令。
 
 #### 连接
 

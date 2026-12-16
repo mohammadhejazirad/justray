@@ -37,6 +37,42 @@ The original JustRay project is maintained by [luynrs and contributors](https://
 - **Rule-based routing:** rules for apps, domains, wildcard patterns and GeoIP/GeoSite
 - **Cross-platform:** runs in modern terminals on Linux, macOS 13+, and Windows 1803+
 
+### Install or update
+
+The installers download the latest stable [mohammadhejazirad/justray release](https://github.com/mohammadhejazirad/justray/releases/latest), verify its SHA-256 checksum and replace the client and daemon together. Run the same command for a new installation or to **upgrade from 1.9.7 or 1.10.0**. Your settings and subscriptions stay in place.
+
+**Linux and macOS**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/mohammadhejazirad/justray/main/install.sh | sh
+```
+
+**Windows PowerShell**
+
+```powershell
+irm https://raw.githubusercontent.com/mohammadhejazirad/justray/main/install.ps1 | iex
+```
+
+Open a new terminal and run `justray --version`. The release link should point to `mohammadhejazirad/justray`. If an older copy still runs, use `type -a justray` or `Get-Command justray -All` to see which installation comes first on PATH. The default user directories are `~/.local/bin` and `%LOCALAPPDATA%\justray`. Set `JUSTRAY_DIRECTORY` to choose another folder.
+
+#### Update from the terminal
+
+Starting with v1.10.1, use the following commands to check for a release, install it, then verify the result. Older versions can always use the installer above.
+
+```sh
+justray update --check
+justray update
+justray --version
+```
+
+`--check` only reports versions. The updater skips equal or older versions and installs next to the executable you launched. For a package-managed installation, upgrade with the matching DEB or RPM from [Releases](https://github.com/mohammadhejazirad/justray/releases) through your package manager.
+
+The installer leaves a running daemon alone. Quit and reopen JustRay after updating. A version change can restart the daemon on the next launch. Run `justray up` to reconnect to the last node if needed.
+
+#### Install a specific release
+
+In a checkout of this repository, use `JUSTRAY_VERSION=v1.10.0 sh install.sh` on Linux or macOS. In PowerShell, set `$env:JUSTRAY_VERSION = 'v1.10.0'`, run `.\install.ps1`, then use `Remove-Item Env:JUSTRAY_VERSION` to return to the latest version.
+
 ### Download a release
 
 Open [Releases](https://github.com/mohammadhejazirad/justray/releases/latest). Choose amd64 for Intel or AMD machines and arm64 for Apple silicon or other ARM64 devices. Each archive contains both `justray` and `justrayd`. Keep them together and replace both when upgrading.
@@ -71,75 +107,13 @@ The optional `--archive` flag needs `sha256sum`, plus `tar` and `gzip` for Linux
 
 See the [agent guide](AGENTS.md) for the code map and test commands.
 
-### Upstream installation
-
-These package managers and installers fetch the original project. Use the build commands above for this customized version.
-
-Using package manager:
-
-```bash
-# macOS
-brew install luynrs/tap/justray
-```
-
-```bash
-# Arch Linux
-yay -S justray-bin
-```
-
-```powershell
-# Windows
-winget install luynrs.justray
-```
-
-Alternatively, with [x-cmd](https://www.x-cmd.com/mod/eget):
-
-```bash
-x eget use luynrs/justray
-```
-
-Or via script:
-
-```bash
-# Linux / macOS
-curl -fsSL https://raw.githubusercontent.com/luynrs/justray/main/install.sh | sh
-```
-
-```powershell
-# Windows
-irm https://raw.githubusercontent.com/luynrs/justray/main/install.ps1 | iex
-```
-
-Nix:
-
-```bash
-nix run github:luynrs/justray
-```
-
-```nix
-# NixOS
-# justray.url = "github:luynrs/justray"
-{
-  imports = [ inputs.justray.nixosModules.default ];
-  programs.justray.enable = true;
-}
-```
-
-```nix
-# Home Manager
-{
-  imports = [ inputs.justray.homeManagerModules.default ];
-  services.justray.enable = true;
-}
-```
-
 ### Usage
 
 Run `justray`, press `a` to add a subscription or node, then select a node and press `Enter`. Pressing `Enter` on the active node keeps it connected. On a subscription header, it folds or expands the group.
 
 Press **`x`** anywhere in the main list to disconnect, even if a filter hides the active node. While typing a filter, press `Enter` to apply it before using shortcuts. Use `c` to reconnect to the last node or `f` to find the active node. Finding the active node clears a filter only when it hides the node. Press `q` to leave the TUI with the daemon still running.
 
-If you install JustRay via a package manager (except winget) or a script, you can also use the short alias `jray` for `justray`.
+The installers also provide the short command `jray`.
 
 #### Connection modes
 
