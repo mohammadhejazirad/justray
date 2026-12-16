@@ -197,7 +197,7 @@ func (m *Model) footerHint() string {
 	width := max(m.w/2, m.w-44, 1)
 	help := [2]string{"?", "shortcuts"}
 	if m.connected() {
-		return m.terminal.KeyHints(width, [2]string{"x", "disconnect"}, [2]string{"f", "locate"}, help)
+		return m.terminal.KeyHints(width, [2]string{disconnectKey, "disconnect"}, [2]string{"f", "locate"}, help)
 	}
 	primary := [2]string{"a", "add"}
 	if row, ok := m.list.At(m.cursor); ok && row.Kind == tree.Node {

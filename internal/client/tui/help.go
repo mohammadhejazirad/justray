@@ -20,14 +20,15 @@ func (m *Model) helpAt(click tea.MouseClickMsg) bool {
 
 func (m *Model) shortcuts(width int) string {
 	keys := [][2]string{
-		{m.terminal.Move(), "Move"}, {m.terminal.Fold(), "Fold"}, {m.terminal.Enter(), "Toggle"}, {"m", "Proxy / TUN"},
-		{"a/d", "Add / Delete"}, {"t/T", "Ping one/all"}, {"r/R", "Refresh one/all"},
-		{"o", "Settings"}, {"/", "Filter"}, {"q", "Quit"},
+		{m.terminal.Enter(), "Connect / switch"}, {disconnectKey, "Disconnect (any row)"}, {"c", "Reconnect last"},
+		{"f", "Find active node"}, {"m", "Proxy / TUN"}, {"t/T", "Ping one/all"}, {"r/R", "Refresh one/all"},
+		{m.terminal.Move(), "Move"}, {m.terminal.Fold(), "Fold / expand"}, {"/", "Filter"}, {"esc", "Clear filter"},
+		{"a/d", "Add / delete"}, {"o", "Settings"}, {"q", "Leave TUI"},
 	}
 	lines := make([]string, len(keys))
 	columnWidth := 0
 	for i, key := range keys {
-		lines[i] = style.KeyHint(style.Pad(key[0], 6), key[1])
+		lines[i] = style.KeyHint(style.Pad(key[0], 5), key[1])
 		columnWidth = max(columnWidth, lipgloss.Width(lines[i]))
 	}
 	if width >= columnWidth*2+2 {

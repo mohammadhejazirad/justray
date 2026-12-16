@@ -270,6 +270,8 @@ func subWarning(previous, current []ipc.Subscription) string {
 	return ""
 }
 
+const disconnectKey = "x"
+
 func (m *Model) key(msg tea.KeyPressMsg) tea.Cmd {
 	k := msg.String()
 	if k == "esc" && m.filter.Value() != "" {
@@ -299,7 +301,7 @@ func (m *Model) key(msg tea.KeyPressMsg) tea.Cmd {
 		if r, ok := m.list.At(m.cursor); ok {
 			return m.activate(r)
 		}
-	case "x":
+	case disconnectKey:
 		return m.disconnect()
 	case "f":
 		m.focusActive()
