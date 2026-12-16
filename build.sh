@@ -4,13 +4,14 @@ set -eu
 
 usage() {
     cat <<'HELP'
-Usage: sh build.sh [--archive] [linux|windows|all] [amd64|arm64|all]
+Usage: sh build.sh [--archive] [linux|windows|macos|all] [amd64|arm64|all]
 
 Defaults to Linux and Windows on amd64. Outputs go to dist/<os>-<arch>/.
 Use --archive to also create .tar.gz or .zip packages with SHA-256 files.
 
   sh build.sh linux
   sh build.sh windows arm64
+  sh build.sh macos arm64
   sh build.sh --archive all all
 HELP
 }
@@ -21,9 +22,10 @@ case ${1:-} in
     --archive) archive=yes; shift ;;
 esac
 if [ "$#" -gt 2 ]; then usage >&2; exit 2; fi
-case ${1:-all} in
-    linux|windows) systems=$1 ;;
-    all) systems='linux windows' ;;
+case ${1:-} in
+    '') systems='linux windows' ;;
+    linux|windows|macos) systems=$1 ;;
+    all) systems='linux windows macos' ;;
     *) usage >&2; exit 2 ;;
 esac
 case ${2:-amd64} in
@@ -42,7 +44,7 @@ require_command() {
 require_command go
 if [ "$archive" = yes ]; then
     require_command sha256sum
-    case $systems in *linux*) require_command tar ;; esac
+    case $systems in *linux*|*macos*) require_command tar; require_command gzip ;; esac
     case $systems in *windows*) require_command zip ;; esac
 fi
 
@@ -58,6 +60,7 @@ chmod 644 "$stage/LICENSE"
 build_target() {
     export GOOS="$1" GOARCH="$2"
     target=$GOOS-$GOARCH
+    if [ "$GOOS" = macos ]; then GOOS=darwin; fi
     out=dist/$target
     ext=
     daemon_flags='-s -w'
