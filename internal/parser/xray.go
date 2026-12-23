@@ -36,11 +36,12 @@ type xrayServer struct {
 }
 
 type xrayUser struct {
-	ID       string `json:"id"`
-	Password string `json:"password"`
-	Flow     string `json:"flow"`
-	Security string `json:"security"`
-	AlterID  int    `json:"alterId"`
+	ID         string `json:"id"`
+	Encryption string `json:"encryption"`
+	Password   string `json:"password"`
+	Flow       string `json:"flow"`
+	Security   string `json:"security"`
+	AlterID    int    `json:"alterId"`
 }
 
 type xrayStreamSettings struct {
@@ -128,6 +129,7 @@ func (result *parseResult) xray(outbound xrayOutbound, remarks string, count int
 				node.Protocol, node.Auth = domain.VMess, domain.Auth{UUID: user.ID, AlterID: user.AlterID, Method: strings.ToLower(cmp.Or(user.Security, "auto"))}
 			case "vless":
 				node.Protocol, node.Auth = domain.VLESS, domain.Auth{UUID: user.ID, Flow: user.Flow}
+				node.Encryption = user.Encryption
 			case "trojan":
 				node.Protocol, node.Auth = domain.Trojan, domain.Auth{Password: cmp.Or(user.Password, user.ID)}
 			}

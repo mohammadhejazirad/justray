@@ -51,6 +51,7 @@ type Node struct {
 	Congestion     string            `json:"congestion,omitempty"`      // tuic
 	UDPRelayMode   string            `json:"udp_relay_mode,omitempty"`  // tuic
 	PacketEncoding string            `json:"packet_encoding,omitempty"` // vless, vmess: xudp, packetaddr; empty = xudp
+	Encryption     string            `json:"encryption,omitempty"`      // vless: post-quantum encryption spec
 	ShadowTLS      *ShadowTLS        `json:"shadow_tls,omitempty"`
 	WireGuard      json.RawMessage   `json:"wireguard,omitempty"`
 }

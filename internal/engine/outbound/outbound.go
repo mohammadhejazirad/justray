@@ -94,6 +94,7 @@ func proxy(n domain.Node, tag string, transportOptions *option.V2RayTransportOpt
 			ServerOptions:               server(n),
 			UUID:                        n.Auth.UUID,
 			Flow:                        n.Auth.Flow,
+			Encryption:                  n.Encryption,
 			PacketEncoding:              packetEncoding,
 			OutboundTLSOptionsContainer: option.OutboundTLSOptionsContainer{TLS: tls},
 			Transport:                   transportOptions,

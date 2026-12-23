@@ -47,6 +47,7 @@ func link(uri string, protocol domain.Proto) (domain.Node, error) {
 		node.Auth.Flow = query.Get("flow")
 		node.Transport = transport(query)
 		node.PacketEncoding = cmp.Or(query.Get("packetEncoding"), query.Get("packet_encoding"), query.Get("packet-encoding"))
+		node.Encryption = query.Get("encryption")
 		publicKey := cmp.Or(query.Get("pbk"), query.Get("publicKey"), query.Get("public_key"), query.Get("pubkey"))
 		security := strings.ToLower(query.Get("security"))
 		if security == "" && publicKey != "" {

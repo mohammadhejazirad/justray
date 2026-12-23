@@ -70,6 +70,25 @@ func TestParseURI(t *testing.T) {
 	}
 }
 
+func TestParseVLESSMLKEMEncryption(t *testing.T) {
+	uri := "vless://11111111-1111-1111-1111-111111111111@example.com:22189?encryption=mlkem768x25519plus.native.0rtt.HO8Pgwqs1RC3PkRPwJfhUZIoGG1PLofVrw19am8o4XU&security=none&type=tcp#node"
+	node, err := ParseURI(uri)
+	if err != nil {
+		t.Fatalf("ParseURI: %v", err)
+	}
+	if node.Encryption != "mlkem768x25519plus.native.0rtt.HO8Pgwqs1RC3PkRPwJfhUZIoGG1PLofVrw19am8o4XU" {
+		t.Fatalf("unexpected encryption: %q", node.Encryption)
+	}
+	_, outbounds, err := outbound.New(node, "node")
+	if err != nil {
+		t.Fatalf("outbound.New: %v", err)
+	}
+	got := outbounds[0].Options.(*option.VLESSOutboundOptions).Encryption
+	if got != node.Encryption {
+		t.Fatalf("outbound encryption = %q, want %q", got, node.Encryption)
+	}
+}
+
 func TestParseURIRejects(t *testing.T) {
 	invalidURIs := []string{
 		"",
